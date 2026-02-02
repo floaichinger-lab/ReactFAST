@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anzug Kontroll-Manager FINAL v6</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --primary: #2c3e50; --accent: #e67e22; --bg: #f4f7f6; --success: #27ae60; --danger: #e74c3c; --warn: #f1c40f; --orange: #e67e22; }
+        body { font-family: Arial, sans-serif; background: var(--bg); margin: 0; padding: 10px; }
+        .main-card { background: white; max-width: 1400px; margin: 0 auto; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+        .tab-bar { background: var(--primary); padding: 10px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+        .tab-wrapper { display: flex; align-items: center; background: #34495e; border-radius: 5px; margin-right: 5px; }
+        .tab { background: transparent; color: white; padding: 10px 15px; cursor: pointer; border: none; font-size: 13px; }
+        .tab.active { background: white; color: var(--primary); font-weight: bold; border-radius: 5px; }
+        .delete-tab { color: #e74c3c; background: none; border: none; padding: 0 10px; cursor: pointer; font-weight: bold; }
+        .btn-group { margin-left: auto; display: flex; gap: 10px; }
+        .add-tab, .pdf-btn { border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; }
+        .add-tab { background: var(--success); }
+        .pdf-btn { background: var(--accent); }
+        .content { padding: 20px; display: none; }
+        .content.active { display: block; }
+        
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; table-layout: fixed; }
+        th { background: #f8f9fa; font-size: 10px; color: #7f8c8d; padding: 8px; border: 1px solid #dee2e6; text-transform: uppercase; }
+        td { padding: 8px; border: 1px solid #dee2e6; vertical-align: middle; }
+        
+        /* Spaltenbreiten */
+        .col-name { width: 42%; font-size: 13px; font-weight: bold; color: var(--primary); }
+        .col-val { width: 12%; }
+        .col-diff { width: 14%; }
+        .col-edit { width: 12%; }
+
+        .name-flex { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+        .cm-input { width: 45px !important; padding: 3px !important; font-size: 11px !important; height: 20px; }
+
+        input { 
+            width: 90%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; 
+            text-align: center; font-size: 14px; -moz-appearance: textfield; 
+        }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .diff-box { padding: 8px; border-radius: 4px; text-align: center; font-weight: bold; background: #eee; font-size: 13px; }
+        
+        /* Bündigkeit Technische Prüfung */
+        .check-container { background: #f9f9f9; padding: 15px; border: 1px solid #ddd; border-radius: 6px; }
+        .check-item { display: grid; grid-template-columns: 25px 1fr; align-items: center; margin-bottom: 8px; font-size: 13px; color: #333; }
+        .check-item input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; margin: 0; }
+        
+        .air-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .air-item { background: #fff; border: 1px solid #ddd; padding: 10px; border-radius: 6px; }
+        .air-inputs { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
+        
+        textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 6px; margin-top: 10px; font-family: sans-serif; resize: none; box-sizing: border-box; }
+        
+        .status-ok { background: var(--success) !important; color: white; }
+        .status-warn { background: var(--warn) !important; color: black; }
+        .status-orange { background: var(--orange) !important; color: white; }
+        .status-bad { background: var(--danger) !important; color: white; }
+        
+        .flex-container { display: flex; gap: 25px; }
+        .left-panel { flex: 1.4; }
+        .right-panel { flex: 0.6; }
+    </style>
+</head>
+<body>
+
+<div class="main-card">
+    <div class="tab-bar">
+        <div id="tabList" style="display:flex; gap:5px; flex-wrap: wrap;"></div>
+        <div class="btn-group">
+            <button class="add-tab" onclick="addNewSheet()">+ Neues Blatt</button>
+            <button class="pdf-btn" onclick="exportPDF()">PDF Export</button>
+        </div>
+    </div>
+    <div id="sheetsContainer"></div>
+</div>
+
+<script>
+    let sheets = JSON.parse(localStorage.getItem('anzugSheets')) || [];
+    const checkPoints = ["Beinausschnitt Hinten", "Schablone Zwickel", "Armende", "Hals VT/RT 5cm", "Außenbein/Innenbein", "Achsel", "Breiteste Stelle Fußausstich", "Gerade VH", "Gerade HH", "Gerade Hüfte", "Gerade RT", "Deckungsgleichheit"];
+
+    function saveToLocal() {
+        const data = [];
+        document.querySelectorAll('.content').forEach(cont => {
+            const id = cont.id;
+            const sheetData = {
+                id: id,
+                name: document.getElementById('tab-' + id).innerText,
+                inputs: {},
+                checks: [],
+                notes: cont.querySelector('textarea').value
+            };
+            cont.querySelectorAll('input').forEach(inp => { if(inp.id) sheetData.inputs[inp.id] = inp.value; });
+            cont.querySelectorAll('input[type="checkbox"]').forEach((chk, idx) => { if(chk.checked) sheetData.checks.push(idx); });
+            data.push(sheetData);
+        });
+        localStorage.setItem('anzugSheets', JSON.stringify(data));
+    }
+
+    function addNewSheet(savedData = null) {
+        let name, id;
+        if (savedData) {
+            name = savedData.name;
+            id = savedData.id;
+        } else {
+            name = prompt("Name:", "Kunde " + (sheets.length + 1));
+            if (!name) return;
+            id = 's' + Date.now();
+        }
+
+        const tabWrapper = document.createElement('div');
+        tabWrapper.className = 'tab-wrapper';
+        tabWrapper.id = 'wrap-' + id;
+        tabWrapper.innerHTML = `<button class="tab" id="tab-${id}" onclick="switchSheet('${id}')">${name}</button>
+                                <button class="delete-tab" onclick="deleteSheet('${id}')">×</button>`;
+        document.getElementById('tabList').appendChild(tabWrapper);
+
+        const container = document.createElement('div');
+        container.className = 'content'; container.id = id;
+        container.oninput = saveToLocal;
+        container.innerHTML = `
+            <div id="area-${id}" style="padding: 15px; background: white;">
+                <h2 style="color:#2c3e50; border-bottom:3px solid #e67e22; padding-bottom:10px; margin-top:0;">Protokoll: ${name}</h2>
+                <div class="flex-container">
+                    <div class="left-panel">
+                        <h3>KATEGORIE: FIS-MAẞE</h3>
+                        <table><thead><tr><th class="col-name">Messpunkt</th><th>FIS</th><th>Anzug</th><th>DIFF</th><th>Geänd.</th></tr></thead>
+                        <tbody>${renderRows(id, 'fix')}</tbody></table>
+                        <h3>KATEGORIE: DIFFERENZ-MAẞE</h3>
+                        <table><thead><tr><th class="col-name">Messpunkt</th><th>Körper</th><th>Anzug</th><th>DIFF</th><th>Geänd.</th></tr></thead>
+                        <tbody>
+                            ${renderRows(id, 'diff')}
+                            <tr>
+                                <td class="col-name"><input type="text" placeholder="Eigener Punkt..." style="text-align:left; width:95%; border:none; background:transparent; font-weight:bold;" id="extra_name_${id}"></td>
+                                <td><input type="text" inputmode="decimal" id="k_${id}_extra" oninput="calc('${id}','extra','diff', this, 5.0)"></td>
+                                <td><input type="text" inputmode="decimal" id="a_${id}_extra" oninput="calc('${id}','extra','diff', this, 5.0)"></td>
+                                <td><div class="diff-box" id="d_${id}_extra">-</div></td>
+                                <td><input type="text" inputmode="decimal" id="g_${id}_extra"></td>
+                            </tr>
+                        </tbody></table>
+                    </div>
+                    <div class="right-panel">
+                        <h3>LUFTDURCHLÄSSIGKEIT (< 40)</h3>
+                        <div class="air-grid">
+                            <div class="air-item"><b>RH</b><div class="air-inputs"><input type="text" inputmode="decimal" id="air_${id}_rh1" oninput="checkAir(this)"><input type="text" inputmode="decimal" id="air_${id}_rh2" oninput="checkAir(this)"></div></div>
+                            <div class="air-item"><b>VT</b><div class="air-inputs">L<input type="text" inputmode="decimal" id="air_${id}_vtl" oninput="checkAir(this)">R<input type="text" inputmode="decimal" id="air_${id}_vtr" oninput="checkAir(this)"></div></div>
+                            <div class="air-item"><b>HH</b><div class="air-inputs">L<input type="text" inputmode="decimal" id="air_${id}_hhl" oninput="checkAir(this)">R<input type="text" inputmode="decimal" id="air_${id}_hhr" oninput="checkAir(this)"></div></div>
+                        </div>
+                        <h3>TECHNISCHE PRÜFUNG</h3>
+                        <div class="check-container">${checkPoints.map((p, i) => `<div class="check-item"><input type="checkbox" onchange="saveToLocal()"><span>${p}</span></div>`).join('')}</div>
+                        <h3>NOTIZEN</h3>
+                        <textarea oninput="saveToLocal()">${savedData ? savedData.notes : ''}</textarea>
+                    </div>
+                </div>
+            </div>`;
+        document.getElementById('sheetsContainer').appendChild(container);
+        
+        if (savedData) {
+            for (let key in savedData.inputs) {
+                const el = document.getElementById(key);
+                if (el) { el.value = savedData.inputs[key]; if(el.oninput) el.oninput(); if(el.id.startsWith('air')) checkAir(el); }
+            }
+            savedData.checks.forEach(idx => container.querySelectorAll('input[type="checkbox"]')[idx].checked = true);
+        }
+        switchSheet(id);
+        if (!savedData) saveToLocal();
+    }
+
+    function renderRows(sId, type) {
+        const items = type === 'fix' 
+            ? [{id:'ai', n:'Innere Armlänge'}, {id:'bi', n:'Innere Beinlänge'}, {id:'so', n:'Schritt oben'}, {id:'sr', n:'Schritt rutschen'}]
+            : [{id:'oam', n:'Oberarm Mitte', lim:4.0}, {id:'h', n:'Hüfte', lim:5.0}, {id:'h18', n:'18cm u. Hüfte', lim:5.0}, {id:'tol', n:'Bein oben (TOL)', lim:5.0}, {id:'om', n:'Oberschenkel Mitte', lim:5.0, cm:true}, {id:'k', n:'Knie', lim:5.0, cm:true}];
+        
+        return items.map(item => `
+            <tr>
+                <td class="col-name">
+                    <div class="name-flex">
+                        <span>${item.n}</span>
+                        ${item.cm ? `<input type="text" id="cm_${sId}_${item.id}" placeholder="cm" class="cm-input" inputmode="decimal">` : ''}
+                    </div>
+                </td>
+                <td><input type="text" inputmode="decimal" id="k_${sId}_${item.id}" oninput="calc('${sId}','${item.id}','${type}', this, ${item.lim || 0})"></td>
+                <td><input type="text" inputmode="decimal" id="a_${sId}_${item.id}" oninput="calc('${sId}','${item.id}','${type}', this, ${item.lim || 0})"></td>
+                <td><div class="diff-box" id="d_${sId}_${item.id}">-</div></td>
+                <td><input type="text" inputmode="decimal" id="g_${sId}_${item.id}"></td>
+            </tr>
+        `).join('');
+    }
+
+    function deleteSheet(id) {
+        if(confirm("Dieses Blatt wirklich löschen?")) {
+            document.getElementById('wrap-' + id).remove();
+            document.getElementById(id).remove();
+            saveToLocal();
+            const first = document.querySelector('.tab');
+            if(first) first.click();
+        }
+    }
+
+    function switchSheet(id) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+        document.getElementById('tab-' + id).classList.add('active');
+        document.getElementById(id).classList.add('active');
+    }
+
+    function calc(sId, iId, type, el, lim) {
+        const tr = el.closest('tr');
+        const kVal = tr.cells[1].querySelector('input').value.replace(',', '.');
+        const aVal = tr.cells[2].querySelector('input').value.replace(',', '.');
+        const res = tr.cells[3].querySelector('.diff-box');
+        if (kVal === "" || aVal === "") return;
+        const d = parseFloat(aVal) - parseFloat(kVal);
+        res.innerText = (d > 0 ? "+" : "") + d.toFixed(1);
+        if (type === 'fix') {
+            if (iId === 'sr') { res.className = "diff-box " + (d >= 0 ? "status-bad" : (d === -1 ? "status-warn" : "status-ok")); }
+            else { res.className = "diff-box " + (d >= 0 ? "status-ok" : "status-bad"); }
+        } else {
+            if (d < 0) res.className = "diff-box status-bad";
+            else if (d < lim) res.className = "diff-box status-ok";
+            else if (d === lim) res.className = "diff-box status-warn";
+            else res.className = "diff-box status-orange";
+        }
+    }
+
+    function checkAir(el) {
+        if(!el.id.startsWith('air')) return;
+        const val = parseFloat(el.value.replace(',', '.'));
+        if (isNaN(val)) { el.style.backgroundColor = ""; el.style.color = ""; }
+        else if (val < 40) { el.style.backgroundColor = "#27ae60"; el.style.color = "white"; }
+        else { el.style.backgroundColor = "#e74c3c"; el.style.color = "white"; }
+    }
+
+    function exportPDF() {
+        const active = document.querySelector('.content.active');
+        if (!active) return;
+        html2pdf().set({ margin: 5, filename: 'Protokoll.pdf', html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' } }).from(document.getElementById('area-' + active.id)).save();
+    }
+    if (sheets.length > 0) { sheets.forEach(s => addNewSheet(s)); } 
+    else { addNewSheet(); }
+</script>
+</body>
+</html>
