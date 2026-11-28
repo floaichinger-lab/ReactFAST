@@ -1,244 +1,1675 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anzug Kontroll-Manager FINAL v6</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <style>
-        :root { --primary: #2c3e50; --accent: #e67e22; --bg: #f4f7f6; --success: #27ae60; --danger: #e74c3c; --warn: #f1c40f; --orange: #e67e22; }
-        body { font-family: Arial, sans-serif; background: var(--bg); margin: 0; padding: 10px; }
-        .main-card { background: white; max-width: 1400px; margin: 0 auto; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
-        .tab-bar { background: var(--primary); padding: 10px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
-        .tab-wrapper { display: flex; align-items: center; background: #34495e; border-radius: 5px; margin-right: 5px; }
-        .tab { background: transparent; color: white; padding: 10px 15px; cursor: pointer; border: none; font-size: 13px; }
-        .tab.active { background: white; color: var(--primary); font-weight: bold; border-radius: 5px; }
-        .delete-tab { color: #e74c3c; background: none; border: none; padding: 0 10px; cursor: pointer; font-weight: bold; }
-        .btn-group { margin-left: auto; display: flex; gap: 10px; }
-        .add-tab, .pdf-btn { border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; }
-        .add-tab { background: var(--success); }
-        .pdf-btn { background: var(--accent); }
-        .content { padding: 20px; display: none; }
-        .content.active { display: block; }
-        
-        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; table-layout: fixed; }
-        th { background: #f8f9fa; font-size: 10px; color: #7f8c8d; padding: 8px; border: 1px solid #dee2e6; text-transform: uppercase; }
-        td { padding: 8px; border: 1px solid #dee2e6; vertical-align: middle; }
-        
-        /* Spaltenbreiten */
-        .col-name { width: 42%; font-size: 13px; font-weight: bold; color: var(--primary); }
-        .col-val { width: 12%; }
-        .col-diff { width: 14%; }
-        .col-edit { width: 12%; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>REACT FAST Trainer</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: #fff; color: #000;
+    font-family: -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    overflow: hidden;
+  }
+  .screen { position: fixed; inset: 0; display: none; }
+  .screen.on { display: flex; }
 
-        .name-flex { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
-        .cm-input { width: 45px !important; padding: 3px !important; font-size: 11px !important; height: 20px; }
+  /* ---------- Einstellungen ---------- */
+  .page { flex-direction: column; align-items: center; overflow-y: auto; padding: 28px 20px 0; }
+  .page .inner { width: 100%; max-width: 660px; margin: 0 auto; }
+  h1 { font-size: 34px; margin: 0 0 4px; letter-spacing: -0.5px; }
+  .sub { color: #555; margin: 0 0 18px; font-size: 17px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px; color: #555;
+    margin: 34px 0 8px; }
+  .row { border-top: 2px solid #000; padding: 16px 0; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    font-weight: 700; font-size: 19px; margin-bottom: 12px; }
+  .head span { font-weight: 500; font-size: 15px; color: #555; text-align: right;
+    font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; height: 36px; accent-color: #000; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .chips.c2 { grid-template-columns: repeat(2, 1fr); }
+  .chips.c3 { grid-template-columns: repeat(3, 1fr); }
+  .chips.c5 { grid-template-columns: repeat(5, 1fr); }
+  .chips.c6 { grid-template-columns: repeat(6, 1fr); }
+  @media (max-width: 520px) { .chips.c6 { grid-template-columns: repeat(3, 1fr); } }
+  .chips.auto { display: flex; flex-wrap: wrap; }
+  .chip {
+    font: inherit; font-size: 16px; font-weight: 600; padding: 13px 8px; min-height: 50px;
+    border: 2px solid #000; border-radius: 12px; background: #fff; color: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; cursor: pointer; text-align: center;
+  }
+  .chips.auto .chip { flex-direction: row; padding: 13px 16px; gap: 12px; }
+  .chip svg { width: 28px; height: 28px; fill: currentColor; }
+  .chip.sel { background: #000; color: #fff; }
+  .chip.dash { border-style: dashed; }
+  .chip .x { font-size: 20px; line-height: 1; padding: 0 2px; opacity: .6; }
+  #saveBox { display: none; gap: 10px; margin-top: 12px; }
+  #saveBox.on { display: flex; }
+  #saveBox input { flex: 1; font: inherit; font-size: 18px; padding: 12px 14px; border: 2px solid #000;
+    border-radius: 12px; -webkit-user-select: text; user-select: text; min-width: 0; }
+  #saveBox button { min-width: 90px; }
+  .startbar { position: sticky; bottom: 0; background: #fff; padding: 14px 0 22px; margin-top: 10px;
+    border-top: 2px solid #000; }
+  #start {
+    font: inherit; font-size: 26px; font-weight: 800; width: 100%; padding: 20px;
+    border: 0; border-radius: 16px; background: #000; color: #fff; cursor: pointer;
+  }
+  #start:disabled { background: #bbb; font-size: 19px; }
 
-        input { 
-            width: 90%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; 
-            text-align: center; font-size: 14px; -moz-appearance: textfield; 
-        }
-        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  /* ---------- Startseite ---------- */
+  .brand { display: flex; align-items: center; gap: 18px; margin: 6px 0 10px; }
+  .brand svg { width: 96px; height: 96px; flex: none; }
+  .wm { font-size: 44px; font-weight: 900; letter-spacing: -1px; line-height: 1; font-style: italic; }
+  .wm2 { font-size: 22px; font-weight: 600; letter-spacing: 6px; text-transform: uppercase; margin-top: 6px; color: #555; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px; }
+  .cat { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; margin: 30px 0 4px;
+    padding-bottom: 8px; border-bottom: 2px solid #000; }
+  .cat i { display: inline-flex; gap: 4px; }
+  .cat i b { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #000; }
+  .cat i b.f { background: #000; }
+  .cat span { font-size: 15px; font-weight: 500; color: #555; }
+  .card { font: inherit; text-align: left; background: #fff; color: #000; border: 2px solid #000; border-radius: 18px;
+    padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-height: 196px; }
+  .card:active { background: #000; color: #fff; }
+  .card .ic { height: 56px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .card .ic svg, .qhead .ic svg { width: 46px; height: 46px; flex: none; overflow: visible; }
+  .card .t { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .card .d { font-size: 14px; line-height: 1.35; color: #555; flex: 1; }
+  .card:active .d { color: #ccc; }
+  .card .go { font-size: 15px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+  .card.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 18px;
+    background: #000; color: #fff; }
+  .card.wide .ic { margin: 0; }
+  .card.wide .d { color: #ccc; }
+  .card.wide .tx { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .cards { grid-template-columns: 1fr; } .card { min-height: 0; } .wm { font-size: 34px; } .brand svg { width: 72px; height: 72px; } }
+  #home .inner { padding-bottom: 40px; max-width: 1080px; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #000; flex: none; }
+  .chip.sel .sw { border-color: #fff; }
+  .chips.cols .chip { flex-direction: row; gap: 10px; }
+  .prev { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; }
+  .prev div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: #555; }
+  .prev svg { width: 84px; height: 84px; overflow: visible; }
+  details.help { border: 2px solid #000; border-radius: 12px; margin: 14px 0 4px; }
+  details.help summary { font-size: 17px; font-weight: 700; padding: 13px 16px; cursor: pointer; }
+  details.help p { margin: 0; padding: 0 16px 14px; font-size: 16px; line-height: 1.5; color: #222; }
+  .qhead { display: flex; align-items: center; gap: 18px; margin-bottom: 6px; }
+  .qhead .ic { display: flex; gap: 8px; flex: none; }
+  .qhead h1 { margin: 0 0 4px; }
+  .qhead .sub { margin: 0; }
+  .startbtn { font: inherit; font-size: 26px; font-weight: 800; width: 100%; padding: 20px; border: 0;
+    border-radius: 16px; background: #000; color: #fff; cursor: pointer; }
+  .backbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 10px 16px; border: 2px solid #000;
+    border-radius: 999px; background: #fff; color: #000; cursor: pointer; margin-bottom: 18px; }
 
-        .diff-box { padding: 8px; border-radius: 4px; text-align: center; font-weight: bold; background: #eee; font-size: 13px; }
-        
-        /* Bündigkeit Technische Prüfung */
-        .check-container { background: #f9f9f9; padding: 15px; border: 1px solid #ddd; border-radius: 6px; }
-        .check-item { display: grid; grid-template-columns: 25px 1fr; align-items: center; margin-bottom: 8px; font-size: 13px; color: #333; }
-        .check-item input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; margin: 0; }
-        
-        .air-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-        .air-item { background: #fff; border: 1px solid #ddd; padding: 10px; border-radius: 6px; }
-        .air-inputs { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
-        
-        textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 6px; margin-top: 10px; font-family: sans-serif; resize: none; box-sizing: border-box; }
-        
-        .status-ok { background: var(--success) !important; color: white; }
-        .status-warn { background: var(--warn) !important; color: black; }
-        .status-orange { background: var(--orange) !important; color: white; }
-        .status-bad { background: var(--danger) !important; color: white; }
-        
-        .flex-container { display: flex; gap: 25px; }
-        .left-panel { flex: 1.4; }
-        .right-panel { flex: 0.6; }
-    </style>
+  /* ---------- Lauf ---------- */
+  #run { cursor: pointer; }
+  #stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    gap: 4vmin; padding: 2vmin; }
+  #score { position: absolute; top: 12px; left: 0; right: 0; text-align: center; z-index: 2; pointer-events: none; display: none;
+    font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  #score b { display: inline-block; padding: 4px 16px; border-radius: 12px; border: 3px solid #000; margin: 0 6px; background: #fff; }
+  #score i { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #000; vertical-align: -2px; margin: 0 8px; }
+  .edge { position: absolute; top: 0; bottom: 0; width: 12px; z-index: 1; display: none; pointer-events: none;
+    border-left: 2px solid #000; border-right: 2px solid #000; opacity: .85; }
+  #edgeA { left: 0; } #edgeB { right: 0; }
+  .tap { position: absolute; bottom: 18px; z-index: 2; display: none; pointer-events: none; font-size: 16px; font-weight: 800;
+    padding: 9px 16px; border: 2px solid #000; border-radius: 999px; background: rgba(255,255,255,.88); color: #000; opacity: .8; }
+  .tap .sw { display: inline-block; vertical-align: -5px; margin: 0 8px; }
+  #tapA { left: 24px; } #tapB { right: 24px; }
+  #noPoint { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); z-index: 2; display: none; font: inherit; font-size: 17px;
+    font-weight: 700; padding: 12px 22px; border: 2px solid #000; border-radius: 999px; background: rgba(255,255,255,.9); color: #000; cursor: pointer; }
+  .cat i.pp svg { width: 30px; height: 18px; }
+  #quit { position: absolute; top: 14px; right: 14px; z-index: 2; font: inherit; font-size: 16px;
+    font-weight: 700; padding: 10px 16px; border: 2px solid #000; border-radius: 999px;
+    background: rgba(255,255,255,.85); color: #000; cursor: pointer; }
+  #info { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; pointer-events: none;
+    color: rgba(0,0,0,.6); font-size: 15px; font-variant-numeric: tabular-nums; }
+
+  svg.arrow { width: min(86vw, 80vh); height: min(86vw, 80vh); overflow: visible; flex: none; }
+  #stage.withside svg.arrow { width: min(58vw, 80vh); height: min(58vw, 80vh); }
+  #stage.seq svg.arrow { width: min(calc(88vw / var(--n)), 62vh); height: min(calc(88vw / var(--n)), 62vh); }
+  #stage.peri svg.arrow { position: absolute; width: min(13vw, 13vh); height: min(13vw, 13vh); transform: translate(-50%, -50%); }
+  #stage.sgb svg { width: 96vw; height: 88vh; }
+  .cat i.pp svg.sgm { width: 26px; height: 20px; }
+  #stage.split { display: grid; gap: 6px; padding: 0; background: #000; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr;
+    align-items: stretch; justify-items: stretch; align-content: stretch; }
+  #stage.s4 { grid-template-rows: 1fr 1fr; }
+  .fld { position: relative; display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; }
+  .fld.off { background: #e6e6e6; }
+  .fld .lab { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: 20px; font-weight: 800;
+    letter-spacing: 3px; color: #000; opacity: .45; pointer-events: none; }
+  .fword { font-size: min(10vw, 18vh); font-weight: 900; line-height: 1; letter-spacing: 1px; }
+  #stage.s4 .fword { font-size: min(7.5vw, 11vh); }
+  .fword.ink { -webkit-text-stroke: 0.04em #000; paint-order: stroke fill; }
+  /* Aufbau & Material */
+  .steps { margin: 0; padding-left: 26px; font-size: 17px; line-height: 1.55; }
+  .steps li { margin-bottom: 6px; }
+  .gnote { background: #f3f3f3; border-radius: 12px; padding: 12px 16px; font-size: 16px; line-height: 1.5; margin-top: 12px; }
+  .ggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .ggrid { grid-template-columns: 1fr; } }
+  .gcard { border: 2px solid #000; border-radius: 16px; padding: 14px; }
+  .gcard h3 { margin: 0 0 6px; font-size: 19px; }
+  .gcard svg { width: 100%; height: auto; display: block; margin: 4px 0 8px; }
+  .gcard p { margin: 0 0 6px; font-size: 15px; line-height: 1.45; color: #222; }
+  .gcard .for { font-size: 13px; color: #555; }
+  table.mat { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+  table.mat th, table.mat td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #ccc; }
+  table.mat th { border-bottom: 2px solid #000; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #555; }
+  table.mat td:first-child { font-weight: 700; width: 24%; }
+  ul.tips { margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.55; }
+  #stage.split svg.arrow { width: min(40vw, 66vh); height: min(40vw, 66vh); }
+  #stage.split svg.cone { width: min(34vw, 56vh); height: min(34vw, 56vh); }
+  #stage.s4 svg.arrow { width: min(32vw, 34vh); height: min(32vw, 34vh); }
+  #stage.s4 svg.cone { width: min(28vw, 30vh); height: min(28vw, 30vh); }
+  .fix { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #000; }
+  .side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin; }
+  svg.cone { width: min(28vw, 28vh); height: min(28vw, 28vh); stroke: #000; stroke-width: 4;
+    stroke-linejoin: round; flex: none; }
+  .word { font-size: min(11vw, 13vh); font-weight: 900; letter-spacing: 1px; line-height: 1;
+    -webkit-text-stroke: 0.05em #000; paint-order: stroke fill; }
+  .num { font-size: min(15vw, 18vh); font-weight: 900; line-height: 1; white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+  #stage.solo svg.cone { width: min(64vw, 64vh); height: min(64vw, 64vh); }
+  #stage.solo .word { font-size: min(24vw, 30vh); }
+  #stage.solo .num { font-size: min(30vw, 40vh); }
+  .big { font-size: min(9.5vw, 26vh); font-weight: 900; letter-spacing: -1px; text-align: center; line-height: 1; }
+  .cnt { font-size: min(46vw, 46vh); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .rest { display: flex; flex-direction: column; align-items: center; gap: 2vmin; }
+  .rest .cnt { font-size: min(36vw, 36vh); }
+  .rest .nxt { font-size: 22px; color: #555; }
+  @media (orientation: portrait) {
+    #stage { flex-direction: column; }
+    #stage.seq { flex-direction: row; }
+    #stage.withside svg.arrow { width: min(84vw, 56vh); height: min(84vw, 56vh); }
+    .side { flex-direction: row; gap: 6vmin; }
+  }
+
+  /* ---------- Ende ---------- */
+  #done { flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center; }
+  #done h3 { font-size: 54px; margin: 0; }
+  #done p { font-size: 22px; margin: 0 0 24px; color: #333; }
+  #done button { font: inherit; font-size: 22px; font-weight: 700; padding: 18px 34px; margin: 6px;
+    border: 2px solid #000; border-radius: 14px; background: #000; color: #fff; cursor: pointer; }
+  #done button.ghost { background: #fff; color: #000; }
+</style>
 </head>
 <body>
 
-<div class="main-card">
-    <div class="tab-bar">
-        <div id="tabList" style="display:flex; gap:5px; flex-wrap: wrap;"></div>
-        <div class="btn-group">
-            <button class="add-tab" onclick="addNewSheet()">+ Neues Blatt</button>
-            <button class="pdf-btn" onclick="exportPDF()">PDF Export</button>
-        </div>
+<div id="home" class="screen page on">
+  <div class="inner">
+    <div class="brand">
+      <svg viewBox="0 0 120 120" aria-label="REACT FAST Trainer">
+        <defs><clipPath id="hl"><rect x="0" y="0" width="58" height="120"/></clipPath>
+        <clipPath id="hr"><rect x="62" y="0" width="58" height="120"/></clipPath></defs>
+        <rect width="120" height="120" rx="26" fill="#000"/>
+        <g fill="#fff">
+          <g clip-path="url(#hl)"><circle cx="46" cy="36" r="15"/><circle cx="31" cy="48" r="15"/><circle cx="27" cy="66" r="15"/><circle cx="38" cy="82" r="15"/><circle cx="50" cy="60" r="24"/><circle cx="52" cy="86" r="13"/></g>
+          <g clip-path="url(#hr)"><circle cx="74" cy="36" r="15"/><circle cx="89" cy="48" r="15"/><circle cx="93" cy="66" r="15"/><circle cx="82" cy="82" r="15"/><circle cx="70" cy="60" r="24"/><circle cx="68" cy="86" r="13"/></g>
+        </g>
+        <g fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round">
+          <path d="M22 58c8-3 14 0 18 6"/><path d="M34 34c2 8 8 11 15 10"/><path d="M30 86c4-7 11-9 19-6"/>
+          <path d="M98 58c-8-3-14 0-18 6"/><path d="M86 34c-2 8-8 11-15 10"/><path d="M90 86c-4-7-11-9-19-6"/>
+        </g>
+        <polygon points="70,14 40,66 57,66 47,108 84,52 65,52 78,14" fill="#fdd835" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+      <div><div class="wm">REACT FAST</div><div class="wm2">Trainer</div></div>
     </div>
-    <div id="sheetsContainer"></div>
+    <p class="sub">Modus wählen, Grundeinstellungen anpassen, starten.</p>
+    <div id="cards"></div>
+    <div id="mine"></div>
+  </div>
+</div>
+
+<div id="quick" class="screen page">
+  <div class="inner">
+    <button class="backbtn" id="qBack">‹ Startseite</button>
+    <div class="qhead"><div class="ic" id="qIcon"></div><div><h1 id="qTitle"></h1><p class="sub" id="qDesc"></p></div></div>
+    <details class="help" id="qHelpBox"><summary>So funktioniert's</summary><p id="qHelp"></p></details>
+    <h2>Grundeinstellungen</h2>
+    <div class="row" id="qivRow">
+      <div class="head">Tempo <span id="qivLabel"></span></div>
+      <input type="range" id="qiv" min="0.5" max="6" step="0.1" value="2">
+    </div>
+    <div class="row" id="qflashRow">
+      <div class="head">Sichtbar <span>wie lange das Signal zu sehen ist</span></div>
+      <div class="chips" id="qflash">
+        <button class="chip" data-v="0">Voll</button>
+        <button class="chip" data-v="0.5">0,5 s</button>
+        <button class="chip" data-v="0.3">0,3 s</button>
+        <button class="chip" data-v="0.2">0,2 s</button>
+      </div>
+    </div>
+    <div class="row" id="qnogoRow">
+      <div class="head">No-Go-Symbol <span>so sieht „nicht reagieren“ aus</span></div>
+      <div class="chips" id="qnogo">
+        <button class="chip" data-v="1">Kreuz</button>
+        <button class="chip" data-v="2">Kleines X</button>
+        <button class="chip" data-v="3">Täuschung</button>
+        <button class="chip" data-v="4">Gemischt</button>
+      </div>
+      <div class="prev" id="qnogoPrev"></div>
+    </div>
+    <div class="row" id="qsgfRow">
+      <div class="head">Felder <span>welche Quadrate aufleuchten</span></div>
+      <div class="chips c3" id="qsgf">
+        <button class="chip" data-v="1">Kreuz (4)</button>
+        <button class="chip" data-v="2">Ecken (4)</button>
+        <button class="chip" data-v="3">Alle 8</button>
+      </div>
+    </div>
+    <div class="row" id="qsgmRow">
+      <div class="head">Zurück zur Mitte <span id="qsgmLabel"></span></div>
+      <div class="chips c3" id="qsgm">
+        <button class="chip" data-v="1">Immer</button>
+        <button class="chip" data-v="2">Zufällig</button>
+        <button class="chip" data-v="0">Aus</button>
+      </div>
+    </div>
+    <div class="row" id="qsgvRow">
+      <div class="head">Zeit <span id="qsgvLabel"></span></div>
+      <div class="chips c2" id="qsgv">
+        <button class="chip" data-v="0">Fest</button>
+        <button class="chip" data-v="1">Variabel</button>
+      </div>
+      <div id="qsgvBox" style="margin-top:12px">
+        <div class="head" style="font-size:16px;margin:0">Kürzeste Zeit <span id="qtminLabel"></span></div>
+        <input type="range" id="qtmin" min="0.5" max="6" step="0.1" value="1.5">
+        <div class="head" style="font-size:16px;margin:8px 0 0">Längste Zeit <span id="qtmaxLabel"></span></div>
+        <input type="range" id="qtmax" min="0.5" max="6" step="0.1" value="2.5">
+      </div>
+    </div>
+    <div class="row" id="qlitRow">
+      <div class="head">Leuchtfarbe</div>
+      <div class="chips c5 cols" id="qlit"></div>
+    </div>
+    <div class="row" id="qpcRow">
+      <div class="head">Spielerfarben <span>Leibchen · Spieler A steht links, B rechts</span></div>
+      <div class="head" style="font-size:16px;margin:4px 0 8px">Spieler A (links)</div>
+      <div class="chips c5 cols" id="qpa"></div>
+      <div class="head" style="font-size:16px;margin:14px 0 8px">Spieler B (rechts)</div>
+      <div class="chips c5 cols" id="qpb"></div>
+    </div>
+    <div class="row" id="qsigRow">
+      <div class="head">Signal</div>
+      <div class="chips c2" id="qsig">
+        <button class="chip" data-v="1">Pfeil</button>
+        <button class="chip" data-v="2">Hütchen</button>
+      </div>
+    </div>
+    <div class="row" id="qwinRow">
+      <div class="head">Sieger festlegen <span>nach jedem Durchgang tippt der Sieger auf seine Seite</span></div>
+      <div class="chips c2" id="qwin">
+        <button class="chip" data-v="1">An</button>
+        <button class="chip" data-v="0">Aus</button>
+      </div>
+      <p class="sub" style="margin:10px 0 0;font-size:15px">Das nächste Signal kommt erst nach dem Tipp – und dann nach einer zufälligen Pause. Links tippen = Punkt für Spieler A, rechts = Spieler B.</p>
+    </div>
+    <div class="row" id="qgoalRow">
+      <div class="head">Spielende</div>
+      <div class="chips" id="qgoal">
+        <button class="chip" data-v="0">Offen</button>
+        <button class="chip" data-v="5">bis 5</button>
+        <button class="chip" data-v="10">bis 10</button>
+        <button class="chip" data-v="15">bis 15</button>
+      </div>
+    </div>
+    <div class="row" id="qmanRow">
+      <div class="head">Nächstes Signal <span>„Auf Antippen“: kommt nach kurzer, zufälliger Pause</span></div>
+      <div class="chips c2" id="qman">
+        <button class="chip" data-v="0">Automatisch</button>
+        <button class="chip" data-v="-1">Auf Antippen</button>
+      </div>
+    </div>
+    <div class="row" id="qfakeRow">
+      <div class="head" id="qfakeHead">Täuschung</div>
+      <div class="chips c2" id="qfake">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">An</button>
+      </div>
+    </div>
+    <div class="row" id="qcolsRow">
+      <div class="head">Hütchenfarben <span id="qcolsLabel"></span></div>
+      <div class="chips c3 cols" id="qcols"></div>
+    </div>
+    <div class="row" id="qrwRow">
+      <div class="head">Regelwechsel <span id="qrwLabel"></span></div>
+      <div class="chips c2" id="qrw">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">An</button>
+      </div>
+    </div>
+    <div class="row" id="qafRow">
+      <div class="head">Gleichzeitig aktiv <span>wie viele Felder pro Signal etwas zeigen</span></div>
+      <div class="chips c3" id="qaf">
+        <button class="chip" data-v="1">1 Feld</button>
+        <button class="chip" data-v="2" id="qaf2">2 Felder</button>
+        <button class="chip" data-v="4" id="qaf4">Alle 4</button>
+      </div>
+    </div>
+    <div class="row" id="qflkRow">
+      <div class="head">Schwierigkeit <span>wie groß die fehlende Ecke ist</span></div>
+      <div class="chips c3" id="qflk">
+        <button class="chip" data-v="1">Leicht</button>
+        <button class="chip" data-v="2">Mittel</button>
+        <button class="chip" data-v="3">Schwer</button>
+      </div>
+      <div class="prev" id="qflkPrev"></div>
+    </div>
+    <div class="row" id="qworkRow">
+      <div class="head">Belastungszeit</div>
+      <div class="chips c6" id="qwork">
+        <button class="chip" data-v="25">25 s</button>
+        <button class="chip" data-v="35">35 s</button>
+        <button class="chip" data-v="45">45 s</button>
+        <button class="chip" data-v="60">1 min</button>
+        <button class="chip" data-v="90">1:30</button>
+        <button class="chip" data-v="0">Endlos</button>
+      </div>
+    </div>
+    <div class="startbar"><button class="startbtn" id="qStart">Start</button></div>
+  </div>
+</div>
+
+<div id="guide" class="screen page">
+  <div class="inner">
+    <button class="backbtn" id="gBack">‹ Startseite</button>
+    <h1>Aufbau &amp; Material</h1>
+    <p class="sub">Was du brauchst und wie du die Übungen aufbaust.</p>
+    <div id="gBody"></div>
+  </div>
+</div>
+
+<div id="setup" class="screen page">
+  <div class="inner">
+    <button class="backbtn" id="toHome">‹ Startseite</button>
+    <h1>Eigene Einstellungen</h1>
+    <p class="sub">Alles frei kombinieren und als Voreinstellung speichern.</p>
+
+    <h2>Voreinstellungen</h2>
+    <div class="row">
+      <div class="chips auto" id="presets"></div>
+      <div id="saveBox">
+        <input id="pname" type="text" maxlength="24" placeholder="Name der Voreinstellung" autocomplete="off">
+        <button class="chip sel" id="saveOk">Sichern</button>
+      </div>
+    </div>
+
+    <h2>Signale</h2>
+    <div class="row">
+      <div class="head">Richtungen <span>keine wählen = ohne Pfeile (nur Farbe/Zahl)</span></div>
+      <div class="chips" id="dirs"></div>
+    </div>
+    <div class="row">
+      <div class="head">Farbsignal</div>
+      <div class="chips c3" id="color">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">Hütchen</button>
+        <button class="chip" data-v="2">Farbwort (Stroop)</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Hütchenfarben <span>für Hütchen, Farbwort und Hintergrund · mindestens 2</span></div>
+      <div class="chips c3 cols" id="cols"></div>
+    </div>
+    <div class="row">
+      <div class="head">Zahlen <span>Hütchen 1–4 nummerieren</span></div>
+      <div class="chips c3" id="num">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">Zahl</button>
+        <button class="chip" data-v="2">Rechenaufgabe</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Hintergrund</div>
+      <div class="chips c2" id="bg">
+        <button class="chip" data-v="0">Weiß</button>
+        <button class="chip" data-v="1">Farbwechsel</button>
+      </div>
+    </div>
+
+    <h2>Zusatzregeln</h2>
+    <div class="row">
+      <div class="head">Gegenteil <span>gemischt: voller Pfeil = folgen, hohler Pfeil = Gegenteil</span></div>
+      <div class="chips c3" id="opp">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">Immer</button>
+        <button class="chip" data-v="2">Gemischt</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Go / No-Go <span>markierter Pfeil = nicht reagieren</span></div>
+      <div class="chips c5" id="nogo">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">Kreuz</button>
+        <button class="chip" data-v="2">Kleines X</button>
+        <button class="chip" data-v="3">Täuschung</button>
+        <button class="chip" data-v="4">Gemischt</button>
+      </div>
+      <div class="prev" id="nogoPrev"></div>
+    </div>
+    <div class="row">
+      <div class="head">Zusatzaufgaben <span>Sprung · Hocke · Drehung · Anfersen · Skipping · Einbeinstand R/L</span></div>
+      <div class="chips c3" id="act">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="0.15">Selten</button>
+        <button class="chip" data-v="0.3">Oft</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Sequenz merken <span>nur Pfeile; erst zeigen, dann ablaufen</span></div>
+      <div class="chips" id="seq">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="2">2 Pfeile</button>
+        <button class="chip" data-v="3">3 Pfeile</button>
+        <button class="chip" data-v="4">4 Pfeile</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="head">Spezial <span>braucht mindestens 2 Richtungen</span></div>
+      <div class="chips" id="sp">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="2">Peripherie</button>
+        <button class="chip" data-v="3">Wort im Pfeil</button>
+        <button class="chip" data-v="4">Suchbild</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Suchbild-Schwierigkeit <span>nur bei Suchbild</span></div>
+      <div class="chips c3" id="flk">
+        <button class="chip" data-v="1">Leicht</button>
+        <button class="chip" data-v="2">Mittel</button>
+        <button class="chip" data-v="3">Schwer</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Regelwechsel <span id="rwLabel"></span></div>
+      <div class="chips c2" id="rw">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">An</button>
+      </div>
+    </div>
+
+    <h2>Hand &amp; Fuß</h2>
+    <div class="row">
+      <div class="head">Felder <span>teilt den Bildschirm; ersetzt die Signale oben · nur Farbsignale</span></div>
+      <div class="chips c3" id="split">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="2">2 Felder</button>
+        <button class="chip" data-v="4">4 Felder</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Signal im Füße-Feld <span>2 Felder: links · 4 Felder: unten</span></div>
+      <div class="chips" id="sf">
+        <button class="chip" data-v="2">Hütchen</button>
+        <button class="chip" data-v="3">Farbfläche</button>
+        <button class="chip" data-v="4">Farbwort</button>
+        <button class="chip" data-v="5">Farbwort bunt</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Signal im Hände-Feld <span>2 Felder: rechts · 4 Felder: oben</span></div>
+      <div class="chips" id="sh">
+        <button class="chip" data-v="2">Hütchen</button>
+        <button class="chip" data-v="3">Farbfläche</button>
+        <button class="chip" data-v="4">Farbwort</button>
+        <button class="chip" data-v="5">Farbwort bunt</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Gleichzeitig aktiv <span>bei 2 Feldern sind „2“ und „Alle“ gleich</span></div>
+      <div class="chips c3" id="af">
+        <button class="chip" data-v="1">1 Feld</button>
+        <button class="chip" data-v="2">2 Felder</button>
+        <button class="chip" data-v="4">Alle</button>
+      </div>
+    </div>
+
+    <h2>Tempo</h2>
+    <div class="row">
+      <div class="head">Abstand <span id="ivLabel"></span></div>
+      <input type="range" id="iv" min="0.5" max="6" step="0.1" value="2">
+    </div>
+    <div class="row">
+      <div class="head">Rhythmus <span>Auf Antippen: Trainer/Partner tippt für das nächste Signal</span></div>
+      <div class="chips" id="vary">
+        <button class="chip" data-v="0">Gleichmäßig</button>
+        <button class="chip" data-v="0.3">Variabel</button>
+        <button class="chip" data-v="0.6">Unvorhersehbar</button>
+        <button class="chip" data-v="-1">Auf Antippen</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Einblendzeit <span>wie lange das Signal sichtbar bleibt</span></div>
+      <div class="chips" id="flash">
+        <button class="chip" data-v="0">Voll</button>
+        <button class="chip" data-v="0.5">0,5 s</button>
+        <button class="chip" data-v="0.3">0,3 s</button>
+        <button class="chip" data-v="0.2">0,2 s</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Steigerung <span>wird im Verlauf bis doppelt so schnell</span></div>
+      <div class="chips c2" id="ramp">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">An</button>
+      </div>
+    </div>
+
+    <h2>Belastung</h2>
+    <div class="row">
+      <div class="head">Belastungszeit</div>
+      <div class="chips c6" id="work">
+        <button class="chip" data-v="25">25 s</button>
+        <button class="chip" data-v="35">35 s</button>
+        <button class="chip" data-v="45">45 s</button>
+        <button class="chip" data-v="60">1 min</button>
+        <button class="chip" data-v="90">1:30</button>
+        <button class="chip" data-v="0">Endlos</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Sätze <span>nur mit Belastungszeit</span></div>
+      <div class="chips c5" id="sets">
+        <button class="chip" data-v="1">1</button>
+        <button class="chip" data-v="2">2</button>
+        <button class="chip" data-v="4">4</button>
+        <button class="chip" data-v="6">6</button>
+        <button class="chip" data-v="8">8</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="head">Pause zwischen den Sätzen</div>
+      <div class="chips c5" id="rest">
+        <button class="chip" data-v="15">15 s</button>
+        <button class="chip" data-v="30">30 s</button>
+        <button class="chip" data-v="40">40 s</button>
+        <button class="chip" data-v="60">60 s</button>
+        <button class="chip" data-v="90">90 s</button>
+      </div>
+    </div>
+
+    <h2>Ton</h2>
+    <div class="row">
+      <div class="chips c3" id="snd">
+        <button class="chip" data-v="0">Aus</button>
+        <button class="chip" data-v="1">Signalton</button>
+        <button class="chip" data-v="2">Sprachansage</button>
+      </div>
+    </div>
+
+    <div class="startbar"><button id="start">Start</button></div>
+  </div>
+</div>
+
+<div id="run" class="screen">
+  <div id="stage"></div>
+  <div id="score"></div>
+  <div class="edge" id="edgeA"></div><div class="edge" id="edgeB"></div>
+  <div class="tap" id="tapA"></div><div class="tap" id="tapB"></div>
+  <button id="quit">Beenden</button>
+  <button id="noPoint">Kein Punkt · weiter</button>
+  <div id="info"></div>
+</div>
+
+<div id="done" class="screen">
+  <h3>Fertig</h3>
+  <p id="sum"></p>
+  <div>
+    <button id="again">Nochmal</button>
+    <button id="toSet" class="ghost">Einstellungen</button>
+    <button id="back" class="ghost">Startseite</button>
+  </div>
 </div>
 
 <script>
-    let sheets = JSON.parse(localStorage.getItem('anzugSheets')) || [];
-    const checkPoints = ["Beinausschnitt Hinten", "Schablone Zwickel", "Armende", "Hals VT/RT 5cm", "Außenbein/Innenbein", "Achsel", "Breiteste Stelle Fußausstich", "Gerade VH", "Gerade HH", "Gerade Hüfte", "Gerade RT", "Deckungsgleichheit"];
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var ARROW = '50,4 92,48 66,48 66,96 34,96 34,48 8,48';
+  var FLK = { 1: 24, 2: 14, 3: 7 };                     // Suchbild: Größe der fehlenden Ecke (leicht → schwer)
+  function cutPts(i, k) {
+    function f(v) { return +v.toFixed(1); }
+    if (i === 0) return ARROW.replace('34,96', f(34 + k) + ',96 34,' + f(96 - k));
+    if (i === 1) return ARROW.replace('66,96', '66,' + f(96 - k) + ' ' + f(66 - k) + ',96');
+    if (i === 2) return ARROW.replace('92,48', f(92 - 0.69 * k) + ',' + f(48 - 0.72 * k) + ' ' + f(92 - k) + ',48');
+    return ARROW.replace(' 8,48', ' ' + f(8 + k) + ',48 ' + f(8 + 0.69 * k) + ',' + f(48 - 0.72 * k));
+  }
+  var DIRS = [
+    { d: 0, n: 'Vorne', s: 'vorne' }, { d: 90, n: 'Rechts', s: 'rechts' },
+    { d: 270, n: 'Links', s: 'links' }, { d: 180, n: 'Hinten', s: 'hinten' },
+    { d: 315, n: 'Vorne links', s: 'vorne links' }, { d: 45, n: 'Vorne rechts', s: 'vorne rechts' },
+    { d: 225, n: 'Hinten links', s: 'hinten links' }, { d: 135, n: 'Hinten rechts', s: 'hinten rechts' }
+  ];
+  var COLORS = [
+    { n: 'ROT', s: 'rot', c: '#e53935' }, { n: 'BLAU', s: 'blau', c: '#1e88e5' },
+    { n: 'GELB', s: 'gelb', c: '#fdd835' }, { n: 'GRÜN', s: 'grün', c: '#43a047' },
+    { n: 'ORANGE', s: 'orange', c: '#fb8c00' }, { n: 'WEISS', s: 'weiß', c: '#ffffff' }
+  ];
+  var COLNAME = { 'rot': 'Rot', 'blau': 'Blau', 'gelb': 'Gelb', 'grün': 'Grün', 'orange': 'Orange', 'weiß': 'Weiß' };
+  var ACTS = ['SPRUNG', 'HOCKE', 'DREHUNG', 'ANFERSEN', 'SKIPPING', 'EINBEINSTAND R', 'EINBEINSTAND L'];
+  var ACT_SAY = { 'EINBEINSTAND R': 'Einbeinstand rechts', 'EINBEINSTAND L': 'Einbeinstand links' };
+  var DEF = { dirs: [0, 90, 270, 180], color: 0, num: 0, bg: 0, opp: 0, nogo: 0, act: 0, seq: 0, sp: 0, rw: 0, flk: 2,
+              split: 0, sf: 2, sh: 3, af: 2, sg: 0, sgf: 3, sgm: 1, sgv: 0, tmin: 1.5, tmax: 2.5, lit: 'gelb', p2: 0, win: 0, duel: 0, tag: 0, who: 0, duo: 0, mirror: 0, goal: 0, fake: 0, sig: 2, pa: 'rot', pb: 'blau',
+              cols: ['rot', 'blau', 'gelb', 'grün'],
+              iv: 2, vary: 0, flash: 0, ramp: 0, work: 0, sets: 1, rest: 30, snd: 1 };
+  var ALL8 = [0, 90, 270, 180, 315, 45, 225, 135];
+  var BUILTIN = [
+    { cat: 0, name: 'Nur Pfeile', icon: 'a', desc: 'Vorne, rechts, links, hinten.', cfg: { iv: 2 },
+      help: 'Die Athletin steht in der Mitte. Bei jedem Pfeil ein schneller Schritt oder Sprung in die gezeigte Richtung, danach zurück zur Mitte. Pfeil nach oben bedeutet vorne, Pfeil nach unten bedeutet hinten.' },
+    { cat: 0, name: 'Nur Farben', icon: 'c', desc: 'Farbige Hütchen ohne Pfeile.', cfg: { dirs: [], color: 1, iv: 2 },
+      help: 'Hütchen in den unten gewählten Farben rund um die Mitte aufstellen. Erscheint ein Hütchen auf dem Bildschirm, so schnell wie möglich zum Hütchen dieser Farbe laufen, antippen und zurück zur Mitte.' },
+    { cat: 0, name: 'Zahlen', icon: 'z', desc: 'Hütchen 1 bis 4 anlaufen.', cfg: { dirs: [], num: 1, iv: 2 },
+      help: 'Vier Hütchen aufstellen und von 1 bis 4 nummerieren. Erscheint eine Zahl, zum Hütchen mit dieser Nummer laufen, antippen und zurück zur Mitte.' },
+    { cat: 0, name: 'Pfeile + Farben', icon: 'ac', desc: 'Pfeil und farbiges Hütchen zusammen.', cfg: { color: 1, iv: 2.5 },
+      help: 'Es erscheinen zwei Signale gleichzeitig: ein Pfeil und ein farbiges Hütchen. Vorher eine Regel festlegen, zum Beispiel: erst ein Schritt in Pfeilrichtung, dann zum Hütchen der gezeigten Farbe laufen.' },
 
-    function saveToLocal() {
-        const data = [];
-        document.querySelectorAll('.content').forEach(cont => {
-            const id = cont.id;
-            const sheetData = {
-                id: id,
-                name: document.getElementById('tab-' + id).innerText,
-                inputs: {},
-                checks: [],
-                notes: cont.querySelector('textarea').value
-            };
-            cont.querySelectorAll('input').forEach(inp => { if(inp.id) sheetData.inputs[inp.id] = inp.value; });
-            cont.querySelectorAll('input[type="checkbox"]').forEach((chk, idx) => { if(chk.checked) sheetData.checks.push(idx); });
-            data.push(sheetData);
-        });
-        localStorage.setItem('anzugSheets', JSON.stringify(data));
+    { cat: 1, name: '8 Richtungen', icon: 'd', desc: 'Zusätzlich mit Diagonalen.', cfg: { dirs: ALL8, iv: 2 },
+      help: 'Wie „Nur Pfeile“, aber zusätzlich mit den vier Diagonalen: vorne links, vorne rechts, hinten links, hinten rechts. Nach jeder Bewegung zurück zur Mitte.' },
+    { cat: 1, name: 'Go / No-Go', icon: 'n', desc: 'Markierter Pfeil = nicht reagieren.', cfg: { nogo: 1, iv: 2 },
+      help: 'Normaler Pfeil: in Pfeilrichtung bewegen. Trägt der Pfeil das No-Go-Symbol, stehen bleiben und nicht reagieren. Das Symbol wählst du unten: dünnes Kreuz, kleines, haarfeines X im Pfeilschaft (sehr schwer zu sehen) oder Täuschung – beim Pfeil sind die Teile vertauscht: das Rechteck sitzt vorne, das Dreieck hinten. Etwa jeder fünfte Pfeil ist ein No-Go.' },
+    { cat: 1, name: 'Gegenteil', icon: 'o', desc: 'Voller Pfeil = folgen, hohler Pfeil = Gegenrichtung.', cfg: { opp: 2, iv: 2.5 },
+      help: 'Schwarz gefüllter Pfeil: in Pfeilrichtung bewegen. Hohler Pfeil (nur Umriss): genau in die Gegenrichtung bewegen – zeigt er nach links, geht es nach rechts.' },
+    { cat: 1, name: 'Bewegungsmix', icon: 'm', desc: 'Pfeile, dazwischen Sprung, Hocke, Anfersen, Skipping …', cfg: { act: 0.3, iv: 2.5 },
+      help: 'Pfeile wie gewohnt in Pfeilrichtung. Zwischendurch erscheint statt des Pfeils ein Wort: SPRUNG, HOCKE, DREHUNG, ANFERSEN, SKIPPING oder EINBEINSTAND mit R oder L für das Standbein (rechts oder links). Diese Aufgabe sofort am Platz ausführen, dann geht es mit dem nächsten Signal weiter.' },
+
+    { cat: 2, name: 'Farbwort', icon: 'w', desc: 'Schriftfarbe zählt, nicht das Wort.', cfg: { dirs: [], color: 2, iv: 2.5 },
+      help: 'Hütchen in den unten gewählten Farben aufstellen. Es erscheint ein Farbwort in einer anderen Schriftfarbe, zum Beispiel das Wort ROT in gelber Schrift. Es zählt die Schriftfarbe, nicht das Wort – in diesem Beispiel also zum gelben Hütchen laufen.' },
+    { cat: 2, name: 'Rechnen', icon: 'r', desc: 'Aufgabe lösen, Ergebnis ist das Ziel-Hütchen.', cfg: { dirs: [], num: 2, iv: 3 },
+      help: 'Vier Hütchen von 1 bis 4 nummerieren. Es erscheint eine Plus- oder Minusaufgabe, das Ergebnis liegt immer zwischen 1 und 4. Aufgabe im Kopf lösen und zum Hütchen mit dem Ergebnis laufen.' },
+    { cat: 2, name: 'Sequenz merken', icon: 's', seq: true, desc: '3 Pfeile kurz sehen, dann aus dem Gedächtnis ablaufen.', cfg: { seq: 3, iv: 1.5 },
+      help: 'Drei Pfeile erscheinen kurz nebeneinander und verschwinden wieder. Die Reihenfolge von links nach rechts merken und danach alle drei Richtungen nacheinander ablaufen. Das Tempo legt fest, wie viel Zeit pro Pfeil zum Ablaufen bleibt.' },
+    { cat: 2, name: 'Kopfsache', icon: 'k', desc: 'Alles kombiniert, unregelmäßiger Rhythmus.',
+      cfg: { dirs: ALL8, iv: 2.5, vary: 0.6, color: 1, bg: 1, opp: 2, nogo: 1 },
+      help: 'Alle Regeln gleichzeitig: acht Richtungen, dazu ein farbiges Hütchen. Voller Pfeil = in Pfeilrichtung, hohler Pfeil = Gegenrichtung, Pfeil mit No-Go-Symbol = nicht reagieren (Symbol unten wählbar). Der Hintergrund wechselt die Farbe und soll nur ablenken, die Signale kommen unregelmäßig.' }
+  ];
+  BUILTIN.push(
+    { cat: 1, name: 'Blitz', icon: 'b', desc: 'Der Pfeil ist nur 0,3 Sekunden zu sehen.', cfg: { flash: 0.3, iv: 2.5 },
+      help: 'Wie „Nur Pfeile“, aber der Pfeil blitzt nur ganz kurz auf und verschwindet sofort wieder. Blick auf dem Bildschirm halten und trotzdem in die richtige Richtung bewegen. Wie lange er sichtbar ist, stellst du unten bei „Sichtbar“ ein.' },
+    { cat: 1, name: 'Überraschung', icon: 'u', desc: 'Pfeile in unvorhersehbarem Rhythmus.', cfg: { vary: 0.6, iv: 2 },
+      help: 'Die Pfeile kommen nicht im gleichen Takt: mal sehr schnell hintereinander, mal mit längerer Pause. Nach jeder Bewegung sofort zurück zur Mitte und bereit sein – der nächste Pfeil kann jederzeit kommen.' },
+    { cat: 1, name: 'Pfeile + Zahlen', icon: 'az', desc: 'Pfeil und Hütchen-Nummer zusammen.', cfg: { num: 1, iv: 2.5 },
+      help: 'Vier Hütchen von 1 bis 4 nummerieren. Es erscheinen ein Pfeil und eine Zahl gleichzeitig. Vorher eine Regel festlegen, zum Beispiel: erst ein Schritt in Pfeilrichtung, dann zum Hütchen mit der gezeigten Nummer laufen.' },
+    { cat: 2, name: 'Gegenteil + No-Go', icon: 'on', desc: 'Hohler Pfeil = Gegenrichtung, markierter Pfeil = stehen.', cfg: { opp: 2, nogo: 1, iv: 2.5 },
+      help: 'Zwei Regeln gleichzeitig: Voller Pfeil = in Pfeilrichtung, hohler Pfeil (nur Umriss) = Gegenrichtung. Trägt der Pfeil das No-Go-Symbol, stehen bleiben – egal ob voll oder hohl. Das No-Go-Symbol wählst du unten.' },
+    { cat: 2, name: 'Lange Sequenz', icon: 's4', seq: true, desc: '4 Pfeile merken und ablaufen.', cfg: { seq: 4, iv: 1.5 },
+      help: 'Vier Pfeile erscheinen kurz nebeneinander und verschwinden wieder. Die Reihenfolge von links nach rechts merken und danach alle vier Richtungen nacheinander ablaufen. Das Tempo legt fest, wie viel Zeit pro Pfeil zum Ablaufen bleibt.' },
+    { cat: 2, name: 'Pfeil + Farbwort', icon: 'aw', desc: 'Pfeilrichtung plus Schriftfarbe des Worts.', cfg: { color: 2, iv: 3 },
+      help: 'Hütchen in den unten gewählten Farben aufstellen. Es erscheinen ein Pfeil und ein Farbwort in einer anderen Schriftfarbe. Erst ein Schritt in Pfeilrichtung, dann zum Hütchen in der Schriftfarbe laufen – nicht zur Farbe, die das Wort nennt.' }
+  );
+  BUILTIN.push(
+    { cat: 1, name: 'Peripherie', icon: 'p', desc: 'Kleiner Pfeil am Bildschirmrand, Blick bleibt in der Mitte.', cfg: { sp: 2, iv: 2.5 },
+      help: 'In der Mitte steht ein schwarzer Punkt – den Blick die ganze Zeit dort halten. Der Pfeil ist klein und taucht irgendwo am Rand des Bildschirms auf. Die Richtung aus dem Augenwinkel erkennen und in Pfeilrichtung bewegen, ohne den Punkt aus den Augen zu lassen.' },
+    { cat: 2, name: 'Regelwechsel', icon: 'rw', desc: 'Bei „WECHSEL“ dreht sich die Regel um.', cfg: { rw: 1, iv: 2.5 },
+      help: 'Zu Beginn gilt: in Pfeilrichtung bewegen. Erscheint das Wort WECHSEL, dreht sich die Regel um – ab jetzt immer in die Gegenrichtung. Beim nächsten WECHSEL gilt wieder die Pfeilrichtung, und so weiter. Der Wechsel kommt unregelmäßig alle 4 bis 7 Pfeile. Für den Trainer steht die gerade gültige Regel klein am unteren Bildschirmrand.' },
+    { cat: 2, name: 'Wort gegen Pfeil', icon: 'wp', desc: 'Im Pfeil steht eine andere Richtung als Wort.', cfg: { sp: 3, iv: 2.5 },
+      help: 'Im Pfeil steht ein Richtungswort, das meistens nicht zur Pfeilrichtung passt – zum Beispiel LINKS in einem Pfeil nach rechts. Vorher festlegen, was zählt: das Wort (schwerer) oder der Pfeil. Zur Steigerung die Regel nach jedem Durchgang tauschen.' },
+    { cat: 2, name: 'Suchbild', icon: 'f', desc: '5 Pfeile, einem fehlt eine kleine Ecke – nur der zählt.', cfg: { sp: 4, iv: 4 },
+      help: 'Fünf Pfeile stehen nebeneinander und zeigen in verschiedene Richtungen. Einem davon fehlt eine kleine Ecke – am Pfeilende oder an einer Flügelspitze. Diesen Pfeil finden und in seine Richtung bewegen, die anderen vier ignorieren. Wie groß die fehlende Ecke ist, stellst du unten bei „Schwierigkeit“ ein: Leicht ist ein großes Stück, Schwer eine winzige Ecke.' }
+  );
+  BUILTIN.push(
+    { name: 'Farbwort + Regelwechsel', icon: 'wr', desc: 'Erst zählt die Schriftfarbe, nach „WECHSEL“ das Wort.', cfg: { dirs: [], color: 2, rw: 1, iv: 3 },
+      help: 'Hütchen in den unten gewählten Farben aufstellen. Es erscheint ein Farbwort in einer anderen Schriftfarbe, zum Beispiel ROT in gelber Schrift. Zu Beginn zählt die Schriftfarbe (im Beispiel: gelbes Hütchen). Erscheint WECHSEL, zählt ab jetzt das Wort (im Beispiel: rotes Hütchen) – beim nächsten WECHSEL wieder die Schriftfarbe. Der Wechsel kommt unregelmäßig alle 4 bis 7 Signale. Für den Trainer steht die gültige Regel klein am unteren Bildschirmrand.' }
+  );
+  BUILTIN.push(
+    { name: 'Farbchaos', icon: 'fc', desc: 'Hintergrund, Schriftfarbe und Wort – drei verschiedene Farben.', cfg: { dirs: [], color: 2, bg: 1, iv: 3 },
+      help: 'Hütchen in den unten gewählten Farben aufstellen. Jedes Signal zeigt drei verschiedene Farben gleichzeitig: die Hintergrundfarbe, die Schriftfarbe und die Farbe, die das Wort nennt – zum Beispiel das Wort ROT in gelber Schrift auf blauem Hintergrund. Vorher die Regel festlegen, welches Signal zählt: Hintergrund, Schriftfarbe oder Wort. Oder jedem Signal eine eigene Aufgabe geben, zum Beispiel: zum Hütchen in der Hintergrundfarbe laufen und dabei das Wort laut rufen. Zur Steigerung die Regel nach jedem Durchgang ändern.' }
+  );
+  var RW_TXT = ' Mit „Regelwechsel“ (unten) tauschen bei WECHSEL die Rollen der Felder; die Beschriftung der Felder ist dann ausgeblendet.';
+  var HAND_TXT = ' Für die Hände braucht es Farbziele auf Handhöhe – siehe „Aufbau & Material“ auf der Startseite.';
+  BUILTIN.push(
+    { name: 'Hand & Fuß: Farben', icon: 'hfc', desc: 'Links Hütchen für die Füße, rechts Farbfläche für die Hände.', cfg: { split: 2, sf: 2, sh: 3, af: 2, iv: 2.5 },
+      help: 'Der Bildschirm ist geteilt: links erscheint ein Hütchen für die Füße, rechts färbt sich das Feld für die Hände. Füße laufen oder tippen zum Hütchen dieser Farbe, gleichzeitig tippt die Hand das Farbziel der rechten Farbe.' + HAND_TXT + RW_TXT },
+    { name: 'Hand & Fuß: Hütchen', icon: 'hfh', desc: 'Links und rechts je ein Hütchen – Füße und Hände.', cfg: { split: 2, sf: 2, sh: 2, af: 2, iv: 2.5 },
+      help: 'Links ein Hütchen für die Füße, rechts ein Hütchen für die Hände – meist in zwei verschiedenen Farben. Füße zum Hütchen der linken Farbe, die Hand tippt das Farbziel der rechten Farbe, beides möglichst gleichzeitig.' + HAND_TXT + RW_TXT },
+    { name: 'Hand & Fuß: Wort', icon: 'hfw', desc: 'Links Hütchen für die Füße, rechts ein Farbwort für die Hände.', cfg: { split: 2, sf: 2, sh: 4, af: 2, iv: 3 },
+      help: 'Links erscheint ein Hütchen für die Füße, rechts steht ein Farbwort in schwarzer Schrift (z. B. BLAU) für die Hände. Füße zum Hütchen der gezeigten Farbe, die Hand tippt das Farbziel der genannten Farbe. Das Wort muss erst gelesen werden – das kostet Zeit.' + HAND_TXT + RW_TXT },
+    { name: 'Hand & Fuß: Fläche + Wort', icon: 'hffw', desc: 'Links Farbfläche für die Füße, rechts Farbwort für die Hände.', cfg: { split: 2, sf: 3, sh: 4, af: 2, iv: 3 },
+      help: 'Links färbt sich das Feld für die Füße, rechts steht ein Farbwort in schwarzer Schrift für die Hände. Füße zum Hütchen in der Farbe der Fläche, die Hand tippt das Farbziel der genannten Farbe.' + HAND_TXT + RW_TXT },
+    { name: 'Hand & Fuß: Stroop', icon: 'hfs', desc: 'Rechts zählt die Schriftfarbe des Worts, nicht das Wort.', cfg: { split: 2, sf: 2, sh: 5, af: 2, iv: 3 },
+      help: 'Links ein Hütchen für die Füße. Rechts steht ein Farbwort in einer anderen Schriftfarbe – für die Hand zählt die Schriftfarbe, nicht das Wort. Beispiel: ROT in blauer Schrift = die Hand tippt das blaue Ziel.' + HAND_TXT + RW_TXT },
+    { name: '4 Felder: Farben', icon: 'f4c', desc: 'Oben Farbflächen für die Hände, unten Hütchen für die Füße.', cfg: { split: 4, sf: 2, sh: 3, af: 2, iv: 3 },
+      help: 'Vier Felder: oben links = linke Hand, oben rechts = rechte Hand, unten links = linker Fuß, unten rechts = rechter Fuß. Oben färbt sich das Feld (die Hand tippt das Farbziel dieser Farbe), unten erscheint ein Hütchen (der Fuß tippt das Hütchen dieser Farbe). Pro Signal sind zwei Felder aktiv, die anderen bleiben grau – einstellbar bei „Gleichzeitig aktiv“. Welche zwei, ist zufällig: beide Hände, beide Füße, Hand und Fuß derselben Seite oder diagonal (z. B. linke Hand + rechter Fuß). Mit „Regelwechsel“ tauschen bei WECHSEL oben und unten; die Beschriftung ist dann ausgeblendet.' + HAND_TXT },
+    { name: '4 Felder: Wort', icon: 'f4w', desc: 'Oben Farbwörter für die Hände, unten Hütchen für die Füße.', cfg: { split: 4, sf: 2, sh: 4, af: 2, iv: 3.5 },
+      help: 'Vier Felder: oben links = linke Hand, oben rechts = rechte Hand, unten links = linker Fuß, unten rechts = rechter Fuß. Oben steht ein Farbwort (die Hand tippt das Ziel der genannten Farbe), unten erscheint ein Hütchen (der Fuß tippt das Hütchen dieser Farbe). Pro Signal sind zwei Felder aktiv – einstellbar bei „Gleichzeitig aktiv“. Welche zwei, ist zufällig: beide Hände, beide Füße, Hand und Fuß derselben Seite oder diagonal (z. B. linke Hand + rechter Fuß). Mit „Regelwechsel“ tauschen bei WECHSEL oben und unten.' + HAND_TXT }
+  );
+  var P2_TXT = ' Spieler A steht links, Spieler B rechts. Spielerfarben (Leibchen) stellst du unten ein.';
+  BUILTIN.push(
+    { cat: 4, name: 'Duell', icon: 'du', desc: 'Gleiches Signal für beide – wer ist zuerst am Ziel?', cfg: { p2: 1, duel: 1, win: 1, goal: 10, sig: 2, dirs: [], color: 1, iv: 2 },
+      help: 'Beide Spieler stehen nebeneinander, jeder mit eigenem Satz Hütchen in den gewählten Farben (bzw. eigener Mitte bei Pfeilen). Beide sehen dasselbe Signal und laufen los – wer zuerst richtig am Ziel ist, gewinnt den Punkt. Mit „Sieger festlegen“ tippt danach der Sieger (oder du) auf seine Bildschirmseite – links für A, rechts für B; farbige Ränder und kleine Hinweise unten zeigen, wo. Erst dann kommt nach einer zufälligen Pause das nächste Signal. „Kein Punkt · weiter“ bei Gleichstand oder Fehlern beider. Wer zuerst die eingestellten Punkte hat, gewinnt.' + P2_TXT },
+    { cat: 4, name: 'Fangen', icon: 'tg', desc: 'Der Bildschirm zeigt eine Leibchenfarbe – die fängt, der andere flieht.', cfg: { p2: 1, tag: 1, win: 1, goal: 10, dirs: [], iv: 6 },
+      help: 'Beide stehen sich in der Mitte gegenüber, etwa 1 m Abstand, jeder hat 5–8 m hinter sich eine Ziellinie. Der Bildschirm färbt sich in der Leibchenfarbe eines Spielers: dieser Spieler fängt, der andere dreht sich um und flieht hinter seine Linie. Gefangen = Punkt für den Fänger, entkommen = Punkt für den Flüchtenden. Mit „Sieger festlegen“ tippt der Sieger auf seine Bildschirmseite – links A, rechts B; farbige Ränder und kleine Hinweise unten zeigen, wo. Erst dann kommt nach einer zufälligen Pause die nächste Farbe. Mit „Täuschung“ erscheint manchmal eine fremde Farbe: dann darf sich niemand bewegen, wer zuckt, gibt dem anderen einen Punkt.' + P2_TXT },
+    { cat: 4, name: 'Wer ist dran?', icon: 'wh', desc: 'Der Pfeil hat die Leibchenfarbe – nur dieser Spieler reagiert.', cfg: { p2: 1, who: 1, iv: 2.5 },
+      help: 'Beide stehen nebeneinander, jeder auf seiner eigenen Mitte. Der Pfeil erscheint in der Leibchenfarbe von Spieler A oder B – nur dieser Spieler bewegt sich in Pfeilrichtung, der andere bleibt stehen. Mit „Täuschung“ kommt manchmal ein schwarzer Pfeil: dann bewegt sich keiner.' + P2_TXT },
+    { cat: 4, name: 'Zwei Felder', icon: 'zf', desc: 'Links Signale für Spieler A, rechts für Spieler B – nur aufs eigene Feld schauen.', cfg: { p2: 1, split: 2, duo: 1, sf: 1, sh: 1, sig: 1, af: 2, iv: 2.5 },
+      help: 'Der Bildschirm ist geteilt: das linke Feld gehört Spieler A, das rechte Spieler B. In beiden Feldern erscheinen gleichzeitig unterschiedliche Signale – jeder reagiert nur auf sein Feld und lässt sich vom anderen nicht ablenken. Mit „Gleichzeitig aktiv: 1 Feld“ ist pro Signal nur einer dran. Mit „Regelwechsel“ tauschen bei WECHSEL die Felder; die Beschriftung ist dann ausgeblendet.' + P2_TXT },
+    { cat: 4, name: 'Spiegel', icon: 'sp', desc: 'A folgt dem Pfeil, B macht gegenüber die Spiegelbewegung.', cfg: { p2: 1, mirror: 1, iv: 2.5 },
+      help: 'Beide stehen sich seitlich zum iPad gegenüber, etwa 2 m Abstand, und können den Bildschirm sehen. Spieler A bewegt sich in Pfeilrichtung, Spieler B macht die Spiegelbewegung, sodass beide immer genau gegenüber bleiben. Mit „Regelwechsel“ tauschen bei WECHSEL die Rollen: dann folgt B dem Pfeil und A spiegelt.' + P2_TXT }
+  );
+  BUILTIN.push(
+    { cat: 5, name: 'Skill Game', icon: 'sg', desc: 'Ein Feld leuchtet – so schnell wie möglich hinein. Alles in den Grundeinstellungen.', cfg: { sg: 1, sgf: 3, sgm: 1, iv: 2 },
+      help: 'Am Boden ein Spielfeld markieren (Klebeband oder Hütchen): in der Mitte ein Rechteck mit gestrichelter Mittellinie von vorne nach hinten, rundherum 8 Quadrate – vorne, hinten, links, rechts und die vier Ecken. Der Bildschirm zeigt das Spielfeld von oben, oben = vorne. Leuchtet ein Feld auf, so schnell wie möglich mit beiden Füßen hinein. ' +
+        'Einstellbar: welche Felder leuchten (Kreuz, Ecken oder alle 8) und wie oft die Mitte kommt („Zurück zur Mitte“): immer jedes zweite Mal, zufällig mal ja und mal nein, oder gar nicht – dann direkt von Feld zu Feld. Bei „Zeit: Variabel“ ist der Abstand zwischen den Signalen jedes Mal zufällig (z. B. zwischen 1,5 und 2,5 s). ' +
+        'Mit „Regelwechsel“ geht es nach WECHSEL ins gegenüberliegende Feld statt ins leuchtende (leuchtet vorne links, dann hinten rechts), beim nächsten WECHSEL wieder ins leuchtende; die Mitte bleibt die Mitte.' }
+  );
+  var CATS = [['Beginner', 'ein Signal, eine klare Reaktion'], ['Fortgeschritten', 'Tempo, Timing oder eine Zusatzregel'],
+              ['Profi', 'umdenken, rechnen, merken, suchen'], ['Experte', 'mehrere Regeln gleichzeitig oder im Wechsel'],
+              ['2 Spieler', 'zu zweit – gegeneinander oder miteinander'], ['Skill Game', 'Spielfeld am Boden – das leuchtende Feld anlaufen']];
+  var LEVELS = [
+    ['Nur Pfeile', 'Nur Farben', 'Zahlen', 'Pfeile + Farben', '8 Richtungen'],
+    ['Überraschung', 'Blitz', 'Bewegungsmix', 'Pfeile + Zahlen', 'Go / No-Go', 'Gegenteil', 'Peripherie', 'Hand & Fuß: Farben', 'Hand & Fuß: Hütchen'],
+    ['Farbwort', 'Rechnen', 'Sequenz merken', 'Wort gegen Pfeil', 'Suchbild', 'Pfeil + Farbwort', 'Hand & Fuß: Wort', 'Hand & Fuß: Fläche + Wort'],
+    ['Regelwechsel', 'Farbwort + Regelwechsel', 'Farbchaos', 'Gegenteil + No-Go', 'Lange Sequenz', 'Kopfsache', 'Hand & Fuß: Stroop', '4 Felder: Farben', '4 Felder: Wort'],
+    ['Duell', 'Fangen', 'Wer ist dran?', 'Zwei Felder', 'Spiegel'],
+    ['Skill Game']
+  ];
+  var WORKS = [0, 25, 35, 45, 60, 90];
+  function fixWork(c) {            // alte Zeiten (20/30/120 s) auf die neuen Stufen abbilden, alte Werte umstellen
+    if (c.sp === 1) { c.sp = 0; c.rw = 1; }
+    if (!c.duo) { if (!(c.sf >= 2)) c.sf = 2; if (!(c.sh >= 2)) c.sh = 3; }            // Pfeile in Hand-&-Fuß-Feldern gibt es nicht mehr                // Regelwechsel war früher unter „Spezial“
+    if (!c.cols || c.cols.length < 2) c.cols = ['rot', 'blau', 'gelb', 'grün'];
+    if (WORKS.indexOf(c.work) < 0) c.work = WORKS.slice(1).reduce(function (a, b) { return Math.abs(b - c.work) < Math.abs(a - c.work) ? b : a; });
+    return c;
+  }
+
+  function rwOK(c) { return !!c.split || !!c.sg || (!c.opp && !!(c.seq || c.dirs.length || c.color === 2)); }   // wo ein Regelwechsel Sinn ergibt
+  function rwRules(c) {
+    var A = COLNAME[c.pa] || 'A', B = COLNAME[c.pb] || 'B';
+    if (c.sg) return ['ins leuchtende Feld', 'ins gegenüberliegende Feld'];
+    if (c.duo) return [A + ' links · ' + B + ' rechts', B + ' links · ' + A + ' rechts'];
+    if (c.mirror) return [A + ' folgt · ' + B + ' spiegelt', B + ' folgt · ' + A + ' spiegelt'];
+    if (c.split === 2) return ['Füße links · Hände rechts', 'Hände links · Füße rechts'];
+    if (c.split === 4) return ['Hände oben · Füße unten', 'Füße oben · Hände unten'];
+    if (c.seq) return ['Reihenfolge vorwärts', 'Reihenfolge rückwärts'];
+    if (c.sp === 3) return ['Pfeil zählt', 'Wort zählt'];
+    if (c.dirs.length) return ['Pfeilrichtung', 'Gegenrichtung'];
+    if (c.color === 2 && c.bg) return ['Regel A', 'Regel B'];
+    return ['Schriftfarbe zählt', 'Wort zählt'];
+  }
+  function usesCols(c) { return !!(c.split ? (!c.duo || c.sf > 1) : (c.color || c.bg)); }
+  function pcol(k) { for (var i = 0; i < COLORS.length; i++) if (COLORS[i].s === k) return COLORS[i]; return COLORS[0]; }
+  function minCols(c) { return !c.split && c.color === 2 && c.bg ? 3 : 2; }
+  function pal() {
+    var p = COLORS.filter(function (x) { return cfg.cols.indexOf(x.s) >= 0; });
+    return p.length >= 2 ? p : COLORS.slice(0, 4);
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function load(key, fb) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v || fb; } catch (e) { return fb; } }
+  function store(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+
+  var cfg = fixWork(Object.assign(clone(DEF), load('pfeilCfg2', {})));
+  var custom = cfg, origin = 'home';   // custom = eigene Einstellungen, cfg = gerade aktive Variante
+  var userPresets = load('pfeilPresets', []);
+  var painters = [];
+  function changed() { store('pfeilCfg2', cfg); validate(); }
+  function repaint() { painters.forEach(function (p) { p(); }); validate(); }
+
+  function show(id) { ['home', 'guide', 'quick', 'setup', 'run', 'done'].forEach(function (n) { $(n).classList.toggle('on', n === id); }); }
+
+  /* ---------- Einstellungen ---------- */
+  function single(key, id, after) {
+    var g = $(id || key);
+    function paint() {
+      [].forEach.call(g.children, function (b) { b.classList.toggle('sel', Number(b.dataset.v) === Number(cfg[key])); });
     }
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('.chip'); if (!b) return;
+      cfg[key] = Number(b.dataset.v); repaint(); (after || changed)();
+    });
+    painters.push(paint);
+  }
+  ['color', 'num', 'bg', 'opp', 'nogo', 'act', 'seq', 'sp', 'rw', 'flk', 'split', 'sf', 'sh', 'af', 'vary', 'flash', 'ramp', 'work', 'sets', 'rest', 'snd'].forEach(function (k) { single(k); });
 
-    function addNewSheet(savedData = null) {
-        let name, id;
-        if (savedData) {
-            name = savedData.name;
-            id = savedData.id;
-        } else {
-            name = prompt("Name:", "Kunde " + (sheets.length + 1));
-            if (!name) return;
-            id = 's' + Date.now();
-        }
+  $('dirs').innerHTML = DIRS.map(function (o) {
+    return '<button class="chip" data-d="' + o.d + '"><svg viewBox="0 0 100 100" style="transform:rotate(' + o.d +
+      'deg)"><polygon points="' + ARROW + '"/></svg>' + o.n + '</button>';
+  }).join('');
+  painters.push(function () {
+    [].forEach.call($('dirs').children, function (b) { b.classList.toggle('sel', cfg.dirs.indexOf(Number(b.dataset.d)) >= 0); });
+  });
+  $('dirs').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    var d = Number(b.dataset.d), i = cfg.dirs.indexOf(d);
+    if (i >= 0) cfg.dirs.splice(i, 1); else cfg.dirs.push(d);
+    repaint(); store('pfeilCfg2', cfg);
+  });
 
-        const tabWrapper = document.createElement('div');
-        tabWrapper.className = 'tab-wrapper';
-        tabWrapper.id = 'wrap-' + id;
-        tabWrapper.innerHTML = `<button class="tab" id="tab-${id}" onclick="switchSheet('${id}')">${name}</button>
-                                <button class="delete-tab" onclick="deleteSheet('${id}')">×</button>`;
-        document.getElementById('tabList').appendChild(tabWrapper);
+  function colChips(id, after) {
+    var g = $(id);
+    g.innerHTML = COLORS.map(function (x) {
+      return '<button class="chip" data-c="' + x.s + '"><span class="sw" style="background:' + x.c + '"></span>' + COLNAME[x.s] + '</button>';
+    }).join('');
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('.chip'); if (!b) return;
+      var k = b.dataset.c, i = cfg.cols.indexOf(k);
+      if (i >= 0) { if (cfg.cols.length <= minCols(cfg)) return; cfg.cols.splice(i, 1); }   // Mindestanzahl halten
+      else cfg.cols.push(k);
+      repaint(); after();
+    });
+    painters.push(function () {
+      [].forEach.call(g.children, function (b) { b.classList.toggle('sel', cfg.cols.indexOf(b.dataset.c) >= 0); });
+    });
+  }
+  colChips('cols', function () { store('pfeilCfg2', cfg); });
+  painters.push(function () {
+    var r = rwRules(cfg);
+    $('rwLabel').textContent = rwOK(cfg) ? 'bei „WECHSEL“: ' + r[0] + ' ↔ ' + r[1] : 'wirkt bei Pfeilen, Sequenz oder Farbwort (nicht mit Gegenteil)';
+    $('qrwLabel').textContent = 'bei „WECHSEL“: ' + r[0] + ' ↔ ' + r[1];
+    $('qcolsLabel').textContent = 'mindestens ' + minCols(cfg) + ' · nur gewählte Farben erscheinen';
+    $('qflkPrev').innerHTML = [0, 2].map(function (i) {
+      return '<div>' + flankSVG(0, i, FLK[cfg.flk]).replace(' class="arrow"', '') + (i ? 'Flügel' : 'Pfeilende') + '</div>';
+    }).join('');
+  });
+  var NG = { 1: 'Kreuz', 2: 'Kleines X', 3: 'Täuschung' };
+  painters.push(function () {
+    var list = cfg.nogo === 4 ? [1, 2, 3] : (cfg.nogo ? [cfg.nogo] : []);
+    var h = list.length ? '<div>' + mini(0) + 'reagieren</div>' : '';
+    h += list.map(function (n) { return '<div>' + mini(0, false, n) + NG[n] + '</div>'; }).join('');
+    $('nogoPrev').innerHTML = h; $('qnogoPrev').innerHTML = h;
+  });
+  painters.push(function () {
+    $('qiv').value = cfg.iv;
+    $('qivLabel').textContent = cfg.iv.toFixed(1).replace('.', ',') + ' s pro Signal';
+    $('iv').value = cfg.iv;
+    $('ivLabel').textContent = cfg.iv.toFixed(1).replace('.', ',') + ' s pro Signal';
+  });
+  $('iv').addEventListener('input', function () { cfg.iv = Number(this.value); repaint(); store('pfeilCfg2', cfg); });
 
-        const container = document.createElement('div');
-        container.className = 'content'; container.id = id;
-        container.oninput = saveToLocal;
-        container.innerHTML = `
-            <div id="area-${id}" style="padding: 15px; background: white;">
-                <h2 style="color:#2c3e50; border-bottom:3px solid #e67e22; padding-bottom:10px; margin-top:0;">Protokoll: ${name}</h2>
-                <div class="flex-container">
-                    <div class="left-panel">
-                        <h3>KATEGORIE: FIS-MAẞE</h3>
-                        <table><thead><tr><th class="col-name">Messpunkt</th><th>FIS</th><th>Anzug</th><th>DIFF</th><th>Geänd.</th></tr></thead>
-                        <tbody>${renderRows(id, 'fix')}</tbody></table>
-                        <h3>KATEGORIE: DIFFERENZ-MAẞE</h3>
-                        <table><thead><tr><th class="col-name">Messpunkt</th><th>Körper</th><th>Anzug</th><th>DIFF</th><th>Geänd.</th></tr></thead>
-                        <tbody>
-                            ${renderRows(id, 'diff')}
-                            <tr>
-                                <td class="col-name"><input type="text" placeholder="Eigener Punkt..." style="text-align:left; width:95%; border:none; background:transparent; font-weight:bold;" id="extra_name_${id}"></td>
-                                <td><input type="text" inputmode="decimal" id="k_${id}_extra" oninput="calc('${id}','extra','diff', this, 5.0)"></td>
-                                <td><input type="text" inputmode="decimal" id="a_${id}_extra" oninput="calc('${id}','extra','diff', this, 5.0)"></td>
-                                <td><div class="diff-box" id="d_${id}_extra">-</div></td>
-                                <td><input type="text" inputmode="decimal" id="g_${id}_extra"></td>
-                            </tr>
-                        </tbody></table>
-                    </div>
-                    <div class="right-panel">
-                        <h3>LUFTDURCHLÄSSIGKEIT (< 40)</h3>
-                        <div class="air-grid">
-                            <div class="air-item"><b>RH</b><div class="air-inputs"><input type="text" inputmode="decimal" id="air_${id}_rh1" oninput="checkAir(this)"><input type="text" inputmode="decimal" id="air_${id}_rh2" oninput="checkAir(this)"></div></div>
-                            <div class="air-item"><b>VT</b><div class="air-inputs">L<input type="text" inputmode="decimal" id="air_${id}_vtl" oninput="checkAir(this)">R<input type="text" inputmode="decimal" id="air_${id}_vtr" oninput="checkAir(this)"></div></div>
-                            <div class="air-item"><b>HH</b><div class="air-inputs">L<input type="text" inputmode="decimal" id="air_${id}_hhl" oninput="checkAir(this)">R<input type="text" inputmode="decimal" id="air_${id}_hhr" oninput="checkAir(this)"></div></div>
-                        </div>
-                        <h3>TECHNISCHE PRÜFUNG</h3>
-                        <div class="check-container">${checkPoints.map((p, i) => `<div class="check-item"><input type="checkbox" onchange="saveToLocal()"><span>${p}</span></div>`).join('')}</div>
-                        <h3>NOTIZEN</h3>
-                        <textarea oninput="saveToLocal()">${savedData ? savedData.notes : ''}</textarea>
-                    </div>
-                </div>
-            </div>`;
-        document.getElementById('sheetsContainer').appendChild(container);
-        
-        if (savedData) {
-            for (let key in savedData.inputs) {
-                const el = document.getElementById(key);
-                if (el) { el.value = savedData.inputs[key]; if(el.oninput) el.oninput(); if(el.id.startsWith('air')) checkAir(el); }
-            }
-            savedData.checks.forEach(idx => container.querySelectorAll('input[type="checkbox"]')[idx].checked = true);
-        }
-        switchSheet(id);
-        if (!savedData) saveToLocal();
+  function validate() {
+    var n = cfg.dirs.length, other = cfg.color || cfg.num, msg = '';
+    if (cfg.tag || cfg.sg) msg = '';
+    else if (cfg.split) {
+      if (usesCols(cfg) && cfg.cols.length < 2) msg = 'Mindestens 2 Hütchenfarben wählen';
     }
+    else if (cfg.seq && n < 2) msg = 'Sequenz braucht mindestens 2 Richtungen';
+    else if (cfg.sp && n < 2) msg = 'Spezial braucht mindestens 2 Richtungen';
+    else if (usesCols(cfg) && cfg.cols.length < minCols(cfg)) msg = 'Mindestens ' + minCols(cfg) + ' Hütchenfarben wählen';
+    else if (n === 1) msg = 'Mindestens 2 Richtungen wählen';
+    else if (n === 0 && !other) msg = 'Richtungen, Farbsignal oder Zahlen wählen';
+    $('start').disabled = !!msg;
+    $('start').textContent = msg || 'Start';
+  }
 
-    function renderRows(sId, type) {
-        const items = type === 'fix' 
-            ? [{id:'ai', n:'Innere Armlänge'}, {id:'bi', n:'Innere Beinlänge'}, {id:'so', n:'Schritt oben'}, {id:'sr', n:'Schritt rutschen'}]
-            : [{id:'oam', n:'Oberarm Mitte', lim:4.0}, {id:'h', n:'Hüfte', lim:5.0}, {id:'h18', n:'18cm u. Hüfte', lim:5.0}, {id:'tol', n:'Bein oben (TOL)', lim:5.0}, {id:'om', n:'Oberschenkel Mitte', lim:5.0, cm:true}, {id:'k', n:'Knie', lim:5.0, cm:true}];
-        
-        return items.map(item => `
-            <tr>
-                <td class="col-name">
-                    <div class="name-flex">
-                        <span>${item.n}</span>
-                        ${item.cm ? `<input type="text" id="cm_${sId}_${item.id}" placeholder="cm" class="cm-input" inputmode="decimal">` : ''}
-                    </div>
-                </td>
-                <td><input type="text" inputmode="decimal" id="k_${sId}_${item.id}" oninput="calc('${sId}','${item.id}','${type}', this, ${item.lim || 0})"></td>
-                <td><input type="text" inputmode="decimal" id="a_${sId}_${item.id}" oninput="calc('${sId}','${item.id}','${type}', this, ${item.lim || 0})"></td>
-                <td><div class="diff-box" id="d_${sId}_${item.id}">-</div></td>
-                <td><input type="text" inputmode="decimal" id="g_${sId}_${item.id}"></td>
-            </tr>
-        `).join('');
+  /* ---------- Voreinstellungen ---------- */
+  function paintPresets() {
+    var h = BUILTIN.map(function (p, i) { return '<button class="chip" data-b="' + i + '">' + p.name + '</button>'; }).join('');
+    h += userPresets.map(function (p, i) {
+      return '<button class="chip" data-u="' + i + '"><span class="nm"></span><span class="x" data-del="' + i + '">×</span></button>';
+    }).join('');
+    h += '<button class="chip dash" id="saveBtn">+ Aktuelle speichern</button>';
+    $('presets').innerHTML = h;
+    [].forEach.call($('presets').querySelectorAll('[data-u] .nm'), function (el, i) { el.textContent = userPresets[i].name; });
+  }
+  $('presets').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.dataset.del !== undefined) {
+      userPresets.splice(Number(t.dataset.del), 1); store('pfeilPresets', userPresets); paintPresets(); return;
     }
+    var b = t.closest('.chip'); if (!b) return;
+    if (b.id === 'saveBtn') { $('saveBox').classList.toggle('on'); return; }
+    var p = b.dataset.b !== undefined ? BUILTIN[Number(b.dataset.b)] : userPresets[Number(b.dataset.u)];
+    if (!p) return;
+    cfg = custom = fixWork(Object.assign(clone(DEF), clone(p.cfg)));
+    repaint(); store('pfeilCfg2', cfg);
+    b.classList.add('sel'); setTimeout(function () { b.classList.remove('sel'); }, 350);
+  });
+  $('saveOk').addEventListener('click', function () {
+    var name = $('pname').value.trim(); if (!name) return;
+    userPresets.push({ name: name, cfg: clone(cfg) }); store('pfeilPresets', userPresets);
+    $('pname').value = ''; $('saveBox').classList.remove('on'); paintPresets();
+  });
+  paintPresets(); repaint();
 
-    function deleteSheet(id) {
-        if(confirm("Dieses Blatt wirklich löschen?")) {
-            document.getElementById('wrap-' + id).remove();
-            document.getElementById(id).remove();
-            saveToLocal();
-            const first = document.querySelector('.tab');
-            if(first) first.click();
-        }
-    }
+  /* ---------- Startseite ---------- */
+  function mini(deg, hollow, nogo) { return arrowSVG(deg, hollow, nogo).replace(' class="arrow"', ''); }
+  function coneMini(c) {
+    return '<svg viewBox="0 0 100 100" fill="' + c + '" stroke="#000" stroke-width="5" stroke-linejoin="round">' +
+      '<polygon points="42,8 58,8 80,78 20,78"/><rect x="5" y="78" width="90" height="15" rx="4"/></svg>';
+  }
+  function txt(t, size, w, fill) {
+    w = w || 70;
+    return '<svg viewBox="0 0 ' + w + ' 100" style="width:' + (w * 0.46) + 'px"><text x="' + (w / 2) + '" y="' + (50 + size * 0.36) +
+      '" text-anchor="middle" font-size="' + size + '" font-weight="900" fill="' + (fill || '#000') + '"' +
+      (fill ? ' stroke="#000" stroke-width="3" paint-order="stroke"' : '') + '>' + t + '</text></svg>';
+  }
+  var SG_POS = { v: [165, 12], h: [165, 218], l: [28, 115], r: [302, 115], vl: [28, 12], vr: [302, 12], hl: [28, 218], hr: [302, 218] };
+  var SG_SET = { 1: ['v', 'h', 'l', 'r'], 2: ['vl', 'vr', 'hl', 'hr'], 3: ['v', 'h', 'l', 'r', 'vl', 'vr', 'hl', 'hr'] };
+  var SG_OPP = { v: 'h', h: 'v', l: 'r', r: 'l', vl: 'hr', hr: 'vl', vr: 'hl', hl: 'vr', M: 'M' };
+  var SG_SAY = { v: 'vorne', h: 'hinten', l: 'links', r: 'rechts', vl: 'vorne links', vr: 'vorne rechts', hl: 'hinten links', hr: 'hinten rechts', M: 'Mitte' };
+  function sgSVG(lit, col, icon) {                     // Spielfeld von oben: 8 Quadrate + Mittelrechteck
+    var c = col || '#fdd835', o = '', sw = icon ? 8 : 3;
+    Object.keys(SG_POS).forEach(function (k) {
+      var on = lit && lit.indexOf(k) >= 0, p = SG_POS[k];
+      o += '<rect x="' + p[0] + '" y="' + p[1] + '" width="70" height="70" rx="6" fill="' + (on ? c : '#f1f1f1') + '" stroke="#000" stroke-width="' + (on && !icon ? 7 : sw) + '"/>';
+    });
+    var m = lit && lit.indexOf('M') >= 0;
+    o += '<rect x="125" y="100" width="150" height="100" rx="6" fill="' + (m ? c : '#f1f1f1') + '" stroke="#000" stroke-width="' + (m && !icon ? 7 : sw) + '"/>' +
+      '<line x1="200" y1="106" x2="200" y2="194" stroke="#000" stroke-width="' + (icon ? 7 : 3) + '" stroke-dasharray="' + (icon ? '16 12' : '10 8') + '"/>';
+    return '<svg viewBox="0 0 400 300"' + (icon ? ' style="width:74px;height:56px"' : ' preserveAspectRatio="xMidYMid meet"') + '>' + o + '</svg>';
+  }
+  function fIcon(cells, n) {                         // Mini-Bildschirm mit 2 oder 4 Feldern
+    var cw = 75, ch = n === 4 ? 50 : 100, o = '';
+    cells.forEach(function (c, i) {
+      var x = (i % 2) * cw, y = Math.floor(i / 2) * ch, k = c.slice(0, 1), v = c.slice(2);
+      o += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" fill="' + (k === 'f' ? v : (c ? '#fff' : '#e6e6e6')) + '" stroke="#000" stroke-width="5"/>';
+      var sc = Math.min(cw, ch) * 0.72 / 100, tx = x + cw / 2 - 50 * sc, ty = y + ch / 2 - 50 * sc;
+      if (k === 'a') o += '<polygon points="' + ARROW + '" transform="translate(' + tx + ' ' + ty + ') scale(' + sc + ') rotate(' + v + ' 50 50)"/>';
+      if (k === 'w') { var wp = v.split('|'); o += '<text x="' + (x + cw / 2) + '" y="' + (y + ch / 2) + '" dy="0.36em" text-anchor="middle" font-size="' + (n === 4 ? 17 : 22) + '" font-weight="900" fill="' + (wp[1] || '#000') + '"' + (wp[1] ? ' stroke="#000" stroke-width="1.5" paint-order="stroke"' : '') + '>' + wp[0] + '</text>'; }
+      if (k === 'c') o += '<g transform="translate(' + tx + ' ' + ty + ') scale(' + sc + ')" fill="' + v + '" stroke="#000" stroke-width="7" stroke-linejoin="round"><polygon points="42,8 58,8 80,78 20,78"/><rect x="5" y="78" width="90" height="15" rx="4"/></g>';
+    });
+    return '<svg viewBox="-3 -3 156 106" style="width:74px;height:50px">' + o + '</svg>';
+  }
+  var ICONS = {
+    a: function () { return mini(0) + mini(90); },
+    c: function () { return coneMini(COLORS[0].c) + coneMini(COLORS[1].c) + coneMini(COLORS[2].c); },
+    ac: function () { return mini(270) + coneMini(COLORS[3].c); },
+    d: function () { return mini(45) + mini(225); },
+    z: function () { return txt('1', 84) + txt('2', 84) + txt('3', 84); },
+    r: function () { return txt('2+1', 50, 150); },
+    w: function () { return txt('ROT', 50, 150, COLORS[2].c); },
+    m: function () { return mini(0) + txt('HOP', 44, 130); },
+    b: function () { return mini(90) + txt('0,3 s', 40, 130); },
+    p: function () { return '<svg viewBox="0 0 150 100" style="width:69px"><rect x="2" y="2" width="146" height="96" rx="10" fill="none" stroke="#000" stroke-width="4"/><circle cx="75" cy="50" r="7"/><g transform="translate(108 10) scale(0.3)"><polygon points="' + ARROW + '" transform="rotate(90 50 50)"/></g></svg>'; },
+    sg: function () { return sgSVG(['vl', 'M'], COLORS[2].c, 1); },
+    du: function () { return coneMini(COLORS[0].c) + txt('3:2', 46, 120); },
+    tg: function () { return '<svg viewBox="0 0 150 100" style="width:69px"><rect x="2" y="2" width="146" height="96" rx="10" fill="' + COLORS[0].c + '" stroke="#000" stroke-width="4"/><text x="75" y="64" text-anchor="middle" font-size="40" font-weight="900" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">FANG!</text></svg>'; },
+    wh: function () { return mini(90).replace('fill="#000" stroke', 'fill="' + COLORS[0].c + '" stroke') + mini(0).replace('fill="#000" stroke', 'fill="' + COLORS[1].c + '" stroke'); },
+    zf: function () { return fIcon(['a:0', 'c:' + COLORS[3].c], 2); },
+    sp: function () { return mini(270) + mini(90, true); },
+    hfh: function () { return fIcon(['c:' + COLORS[0].c, 'c:' + COLORS[3].c], 2); },
+    hfw: function () { return fIcon(['c:' + COLORS[2].c, 'w:BLAU'], 2); },
+    hffw: function () { return fIcon(['f:' + COLORS[3].c, 'w:ROT'], 2); },
+    hfs: function () { return fIcon(['c:' + COLORS[0].c, 'w:ROT|' + COLORS[1].c], 2); },
+    f4w: function () { return fIcon(['w:GELB', '', '', 'c:' + COLORS[1].c], 4); },
+    hfc: function () { return fIcon(['c:' + COLORS[0].c, 'f:' + COLORS[1].c], 2); },
+    f4c: function () { return fIcon(['f:' + COLORS[1].c, '', '', 'c:' + COLORS[0].c], 4); },
+    fc: function () { return '<svg viewBox="0 0 150 100" style="width:69px"><rect x="2" y="2" width="146" height="96" rx="10" fill="' + COLORS[1].c + '" stroke="#000" stroke-width="4"/><text x="75" y="67" text-anchor="middle" font-size="48" font-weight="900" fill="' + COLORS[2].c + '" stroke="#000" stroke-width="3" paint-order="stroke">ROT</text></svg>'; },
+    wr: function () { return txt('ROT', 50, 150, COLORS[2].c) + txt('?', 84, 50); },
+    rw: function () { return mini(90) + mini(270) + txt('?', 84, 50); },
+    wp: function () { return arrowSVG(90, false, 0, 'LINKS').replace(' class="arrow"', ' style="width:64px;height:64px"'); },
+    f: function () { return (flankSVG(0, -1) + flankSVG(270, 0, FLK[1]) + flankSVG(90, -1)).replace(/ class="arrow"/g, ' style="width:42px;height:42px"'); },
+    u: function () { return mini(0) + txt('?', 84); },
+    az: function () { return mini(270) + txt('3', 84); },
+    on: function () { return mini(0, true) + mini(0, false, 1); },
+    s4: function () { return (mini(270) + mini(0) + mini(90) + mini(180)).replace(/<svg /g, '<svg style="width:36px;height:36px" '); },
+    aw: function () { return mini(0) + txt('ROT', 50, 150, COLORS[2].c); },
+    o: function () { return mini(0) + mini(0, true); },
+    n: function () { return mini(90) + mini(90, false, true); },
+    s: function () { return mini(270) + mini(0) + mini(90); },
+    k: function () { return mini(45, true) + mini(180, false, true) + coneMini(COLORS[0].c); }
+  };
+  /* ---------- Aufbau & Material ---------- */
+  function gT(x, y, t, o) {
+    o = o || {};
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + (o.s || 16) + '" font-weight="' + (o.w || 600) +
+      '" fill="' + (o.c || '#333') + '">' + t + '</text>';
+  }
+  function gCone(x, y, col, sz) {      // Hütchen, Mitte x, Unterkante y
+    sz = sz || 1;
+    return '<g transform="translate(' + (x - 25 * sz) + ' ' + (y - 46.5 * sz) + ') scale(' + (0.5 * sz) + ')" fill="' + col +
+      '" stroke="#000" stroke-width="6" stroke-linejoin="round"><polygon points="42,8 58,8 80,78 20,78"/><rect x="5" y="78" width="90" height="15" rx="4"/></g>';
+  }
+  function gPerson(x, y) {              // Athletin von oben, Blick nach oben (zum iPad)
+    return '<ellipse cx="' + x + '" cy="' + (y + 3) + '" rx="30" ry="13" fill="#fff" stroke="#000" stroke-width="3"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="12" fill="#000"/>' +
+      '<path d="M' + (x - 7) + ' ' + (y - 17) + 'L' + x + ' ' + (y - 25) + 'L' + (x + 7) + ' ' + (y - 17) + '" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>';
+  }
+  function gPad(x, y) {
+    return '<rect x="' + (x - 34) + '" y="' + (y - 22) + '" width="68" height="44" rx="6" fill="#fff" stroke="#000" stroke-width="3"/>' +
+      '<rect x="' + (x - 27) + '" y="' + (y - 15) + '" width="54" height="30" rx="2" fill="#000"/>' +
+      '<g transform="translate(' + (x - 11) + ' ' + (y - 11) + ') scale(0.22)"><polygon points="' + ARROW + '" fill="#fff"/></g>';
+  }
+  function gLine(x1, y1, x2, y2) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#999" stroke-width="2" stroke-dasharray="6 5"/>';
+  }
+  function gTape(x, y) {
+    return '<path d="M' + (x - 26) + ' ' + y + 'H' + (x + 26) + 'M' + x + ' ' + (y - 26) + 'V' + (y + 26) + '" stroke="#bbb" stroke-width="8" stroke-linecap="round"/>';
+  }
+  function gSheet(x, y, fill, txt, rot) {
+    return '<g transform="rotate(' + (rot || 0) + ' ' + x + ' ' + y + ')"><rect x="' + (x - 22) + '" y="' + (y - 16) + '" width="44" height="32" rx="2" fill="' + fill +
+      '" stroke="#000" stroke-width="2.5"/>' + (txt ? '<text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" font-size="' + (txt.length > 2 ? 13 : 19) +
+      '" font-weight="900" fill="#000">' + txt + '</text>' : '') + '</g>';
+  }
+  function gStep(x, y, deg) {
+    return '<g transform="translate(' + (x - 11) + ' ' + (y - 11) + ') scale(0.22) rotate(' + deg + ' 50 50)"><polygon points="' + ARROW + '" fill="#c8c8c8"/></g>';
+  }
+  function gSvg(h, body) { return '<svg viewBox="0 0 400 ' + h + '" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
 
-    function switchSheet(id) {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
-        document.getElementById('tab-' + id).classList.add('active');
-        document.getElementById(id).classList.add('active');
-    }
+  function buildGuide() {
+    var R = COLORS[0].c, B = COLORS[1].c, Y = COLORS[2].c, G = COLORS[3].c, O = COLORS[4].c;
+    var sk1 = gSvg(316, gPad(200, 40) + gT(244, 46, 'iPad', { a: 'start' }) + gLine(200, 66, 200, 168) + gT(190, 122, '3–5 m', { a: 'end', w: 800, c: '#000' }) +
+      gTape(200, 214) + gStep(200, 160, 0) + gStep(200, 270, 180) + gStep(140, 214, 270) + gStep(260, 214, 90) + gPerson(200, 210) +
+      gT(200, 308, 'Klebeband-Kreuz = Mitte'));
+    var sk2 = gSvg(300, gPad(200, 36) + gLine(200, 60, 200, 172) + gT(190, 112, '3–5 m', { a: 'end', w: 800, c: '#000' }) +
+      gLine(200, 212, 108, 140) + gLine(200, 212, 292, 140) + gLine(200, 212, 108, 278) + gLine(200, 212, 292, 278) +
+      gTape(200, 214) + gPerson(200, 210) +
+      gCone(100, 152, R) + gCone(300, 152, B) + gCone(100, 292, Y) + gCone(300, 292, G) +
+      gT(58, 132, '1', { s: 18, w: 900, c: '#000' }) + gT(342, 132, '2', { s: 18, w: 900, c: '#000' }) + gT(58, 272, '3', { s: 18, w: 900, c: '#000' }) + gT(342, 272, '4', { s: 18, w: 900, c: '#000' }) +
+      gT(152, 168, 'ca. 2 m'));
+    var sk3 = gSvg(336, gPad(200, 32) + gT(244, 38, 'iPad', { a: 'start' }) +
+      '<rect x="100" y="78" width="200" height="40" rx="6" fill="#efefef" stroke="#000" stroke-width="3"/>' +
+      gSheet(130, 98, R) + gSheet(177, 98, B) + gSheet(224, 98, Y) + gSheet(271, 98, G) +
+      gT(308, 104, 'Hände', { a: 'start', w: 800, c: '#000' }) + gT(200, 140, 'Kasten oder Bank mit Farbzielen') +
+      gTape(200, 212) + gPerson(200, 208) +
+      gCone(112, 222, R) + gCone(288, 222, B) + gCone(140, 298, Y) + gCone(260, 298, G) +
+      gT(200, 328, 'Füße: Hütchen am Boden', { w: 800, c: '#000' }));
+    var sk4 = gSvg(270,                 // Seitenansicht: Wand mit Farbblättern
+      '<line x1="10" y1="240" x2="390" y2="240" stroke="#000" stroke-width="3"/>' +
+      '<rect x="356" y="20" width="16" height="220" fill="#ddd" stroke="#000" stroke-width="3"/>' +
+      '<rect x="348" y="92" width="8" height="26" fill="' + R + '" stroke="#000" stroke-width="2"/>' +
+      '<rect x="348" y="124" width="8" height="26" fill="' + B + '" stroke="#000" stroke-width="2"/>' +
+      '<rect x="348" y="156" width="8" height="26" fill="' + Y + '" stroke="#000" stroke-width="2"/>' +
+      gT(340, 22, 'Farbblätter an der Wand', { a: 'end', w: 800, c: '#000' }) + gT(340, 42, 'Hüft- bis Schulterhöhe', { a: 'end' }) +
+      '<line x1="44" y1="240" x2="44" y2="128" stroke="#000" stroke-width="4"/><line x1="26" y1="240" x2="62" y2="240" stroke="#000" stroke-width="4"/>' +
+      '<rect x="30" y="86" width="28" height="42" rx="4" fill="#000"/>' + gT(44, 74, 'iPad') +
+      '<circle cx="230" cy="66" r="15" fill="#fff" stroke="#000" stroke-width="4"/>' +
+      '<path d="M230 81V160M230 160L212 238M230 160L250 238M230 100L200 140M230 100L344 118" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      gCone(130, 240, G, 0.8) + gCone(290, 240, O, 0.8));
+    var sk5 = gSvg(230,                 // Alternativen
+      gCone(60, 92, R) + gT(60, 118, 'Hütchen', { s: 15, w: 800, c: '#000' }) +
+      '<ellipse cx="200" cy="78" rx="34" ry="12" fill="' + Y + '" stroke="#000" stroke-width="3"/><ellipse cx="200" cy="74" rx="10" ry="4" fill="#fff" stroke="#000" stroke-width="2"/>' +
+      gT(200, 118, 'Teller-Hütchen', { s: 15, w: 800, c: '#000' }) +
+      gSheet(340, 74, B, '', -6) + gT(340, 118, 'farbiges Blatt', { s: 15, w: 800, c: '#000' }) +
+      gSheet(60, 178, '#fff', '3', 4) + gT(60, 220, 'Blatt mit Zahl', { s: 15, w: 800, c: '#000' }) +
+      gSheet(200, 178, '#fff', 'ROT', -4) + gT(200, 220, 'Blatt mit Wort', { s: 15, w: 800, c: '#000' }) +
+      '<path d="M318 160L362 196M362 160L318 196" stroke="' + O + '" stroke-width="10" stroke-linecap="round"/>' + gT(340, 220, 'Klebeband', { s: 15, w: 800, c: '#000' }));
 
-    function calc(sId, iId, type, el, lim) {
-        const tr = el.closest('tr');
-        const kVal = tr.cells[1].querySelector('input').value.replace(',', '.');
-        const aVal = tr.cells[2].querySelector('input').value.replace(',', '.');
-        const res = tr.cells[3].querySelector('.diff-box');
-        if (kVal === "" || aVal === "") return;
-        const d = parseFloat(aVal) - parseFloat(kVal);
-        res.innerText = (d > 0 ? "+" : "") + d.toFixed(1);
-        if (type === 'fix') {
-            if (iId === 'sr') { res.className = "diff-box " + (d >= 0 ? "status-bad" : (d === -1 ? "status-warn" : "status-ok")); }
-            else { res.className = "diff-box " + (d >= 0 ? "status-ok" : "status-bad"); }
-        } else {
-            if (d < 0) res.className = "diff-box status-bad";
-            else if (d < lim) res.className = "diff-box status-ok";
-            else if (d === lim) res.className = "diff-box status-warn";
-            else res.className = "diff-box status-orange";
-        }
+    function card(t, svg, p, f) { return '<div class="gcard"><h3>' + t + '</h3>' + svg + '<p>' + p + '</p><div class="for">' + f + '</div></div>'; }
+    var h = '<h2>So geht\'s</h2><ol class="steps">' +
+      '<li><b>iPad aufstellen:</b> auf Augenhöhe, 3–5 m vor der Athletin, Bildschirm auf volle Helligkeit.</li>' +
+      '<li><b>Mitte markieren</b> und die Ziele aufbauen – siehe Skizzen unten.</li>' +
+      '<li><b>Modus wählen,</b> „So funktioniert\'s“ lesen und die Grundeinstellungen anpassen.</li>' +
+      '<li><b>Start drücken</b> – nach dem 3-2-1 geht es los. Nach jeder Reaktion zurück zur Mitte.</li></ol>' +
+      '<div class="gnote"><b>Wichtig:</b> Stell in den Grundeinstellungen bei „Hütchenfarben“ genau die Farben ein, die du aufgebaut hast. Das Tool zeigt dann nur diese Farben.</div>' +
+      '<h2>Skizzen</h2><div class="ggrid">' +
+      card('Grundaufbau Pfeile', sk1, 'Die Athletin steht auf der Mitte, Blick zum iPad. Auf jeden Pfeil ein Schritt oder Sprung in diese Richtung, dann zurück zur Mitte. Außer einer Markierung für die Mitte braucht es nichts.',
+        'Für: Nur Pfeile, 8 Richtungen, Blitz, Überraschung, Go / No-Go, Gegenteil, Peripherie, Sequenz, Suchbild, Regelwechsel') +
+      card('Farben und Zahlen', sk2, 'Vier Ziele rund um die Mitte, je etwa 2 m entfernt. Für Farb-Modi ein Hütchen pro gewählter Farbe, für Zahlen-Modi die Ziele mit 1 bis 4 beschriften. Bei 5 oder 6 Farben die Ziele im Kreis verteilen.',
+        'Für: Nur Farben, Zahlen, Rechnen, Pfeile + Farben, Pfeile + Zahlen, Farbwort, Farbchaos, Kopfsache') +
+      card('Hand &amp; Fuß – Bank oder Kasten', sk3, 'Für die Füße stehen Hütchen am Boden, für die Hände liegen Farbziele auf einer Bank oder einem Kasten vor der Athletin. Jede gewählte Farbe braucht beides: ein Ziel am Boden und eins auf Handhöhe.',
+        'Für: alle Hand-&amp;-Fuß-Modi und 4 Felder') +
+      card('Hand &amp; Fuß – Wand', sk4, 'Ohne Bank: farbige Blätter an eine Wand kleben, zwischen Hüft- und Schulterhöhe, gut mit der Hand erreichbar. Die Hütchen für die Füße liegen davor am Boden. Ein Partner mit Farbkarten in beiden Händen geht auch.',
+        'Für: alle Hand-&amp;-Fuß-Modi und 4 Felder') +
+      card('Skill Game', '<div style="margin:4px 0 8px">' + sgSVG(['vl', 'M'], Y).replace('preserveAspectRatio="xMidYMid meet"', 'style="width:100%;height:auto"') + '</div>',
+        'In der Mitte ein Rechteck (ca. 1,2 × 0,8 m) mit gestrichelter Mittellinie von vorne nach hinten, darum 8 Quadrate (ca. 60 × 60 cm, etwa 50 cm Abstand): vorne, hinten, links, rechts und die vier Ecken. Mit Klebeband markieren, alternativ Ecken mit Teller-Hütchen oder Blätter als Felder. Das iPad steht vorne, oben auf dem Bildschirm = vorne im Feld.',
+        'Für: Skill Game') +
+      card('Keine Hütchen? Das geht auch', sk5, 'Statt Hütchen funktionieren farbige Blätter (mit Klebeband am Boden fixieren), Teller-Hütchen, farbiges Klebeband, Leibchen oder Bälle. Für Zahlen und Wörter einfach Blätter groß beschriften.',
+        'Für: alle Modi mit Farben oder Zahlen') +
+      '</div>' +
+      '<h2>Material</h2><table class="mat"><tr><th>Wofür</th><th>Am besten</th><th>Alternative</th></tr>' +
+      '<tr><td>Bildschirm</td><td>iPad auf Stativ oder Halterung, Augenhöhe</td><td>an Kasten oder Wand lehnen; Smartphone geht, ist aber klein</td></tr>' +
+      '<tr><td>Mitte</td><td>Klebeband-Kreuz am Boden</td><td>Teller-Hütchen, Matte, Seil, Kreide</td></tr>' +
+      '<tr><td>Farbziele am Boden</td><td>Hütchen oder Pylonen in den gewählten Farben</td><td>farbige Blätter (A4, mit Klebeband fixiert), Teller-Hütchen, Leibchen, Bälle, farbiges Klebeband</td></tr>' +
+      '<tr><td>Skill-Game-Feld</td><td>Klebeband (Rechteck mit gestrichelter Mittellinie, 8 Quadrate)</td><td>Teller-Hütchen an den Ecken, Blätter oder Matten als Felder, Kreide draußen</td></tr>' +
+      '<tr><td>Zahlenziele</td><td>4 Hütchen mit großen Zahlen 1–4 (Klebezettel)</td><td>weiße Blätter, groß mit 1–4 beschriftet</td></tr>' +
+      '<tr><td>Farbziele für die Hände</td><td>Hütchen oder Blätter auf Bank oder Kasten, Hüft- bis Schulterhöhe</td><td>Blätter an der Wand, Partner mit Farbkarten, Bälle auf einem Kasten</td></tr>' +
+      '<tr><td>Ton</td><td>iPad-Lautsprecher, Lautstärke hoch</td><td>Bluetooth-Box für die Sprachansage</td></tr></table>' +
+      '<h2>Tipps</h2><ul class="tips">' +
+      '<li>2–3 m Platz in jede Richtung und rutschfester Boden.</li>' +
+      '<li>Hütchen, auf die getreten wird: lieber flache Teller-Hütchen oder Blätter.</li>' +
+      '<li>Ziele für die Hände gut fixieren, damit sie beim Antippen nicht wegrutschen.</li>' +
+      '<li>Weiß nur auswählen, wenn weiße Hütchen oder Blätter wirklich da sind.</li>' +
+      '<li>Bei Gruppen warten die anderen hinter dem iPad – so lenken sie nicht ab und sehen die Signale nicht vorab.</li></ul>';
+    $('gBody').innerHTML = h;
+  }
+  function paintHome() {
+    var h = '<div class="cards"><button class="card" id="openSetup"><div class="ic"><svg viewBox="0 0 100 100" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round">' +
+      '<path d="M10 25h80M10 50h80M10 75h80"/><circle cx="35" cy="25" r="10" fill="#fff"/><circle cx="68" cy="50" r="10" fill="#fff"/><circle cx="42" cy="75" r="10" fill="#fff"/></svg></div>' +
+      '<div class="t">Individuelle Einstellungen</div><div class="d">Alle Optionen selbst wählen und kombinieren.</div><div class="go">Öffnen ›</div></button>' +
+      '<button class="card" id="openGuide"><div class="ic">' + coneMini(COLORS[0].c) + '<svg viewBox="0 0 100 100"><rect x="14" y="22" width="72" height="56" rx="4" fill="' + COLORS[1].c + '" stroke="#000" stroke-width="6" transform="rotate(-8 50 50)"/></svg></div>' +
+      '<div class="t">Aufbau &amp; Material</div><div class="d">So baust du auf, was du brauchst – mit Skizzen und Alternativen zu Hütchen.</div><div class="go">Ansehen ›</div></button></div>';
+    CATS.forEach(function (c, ci) {
+      var mk = ci === 5 ? '<i class="pp">' + sgSVG(['M'], '#000', 1).replace('style="width:74px;height:56px"', 'class="sgm"') + '</i>'
+        : ci === 4 ? '<i class="pp"><svg viewBox="0 0 30 18"><circle cx="9" cy="5" r="4"/><path d="M2 18c0-5 3-8 7-8s7 3 7 8z"/><circle cx="21" cy="5" r="4"/><path d="M14 18c0-5 3-8 7-8s7 3 7 8z"/></svg></i>'
+        : '<i><b class="f"></b><b' + (ci > 0 ? ' class="f"' : '') + '></b><b' + (ci > 1 ? ' class="f"' : '') + '></b><b' + (ci > 2 ? ' class="f"' : '') + '></b></i>';
+      h += '<div class="cat">' + mk +
+        c[0] + '<span>' + c[1] + '</span></div><div class="cards">';
+      LEVELS[ci].forEach(function (nm) {
+        var i = -1, p = null;
+        BUILTIN.forEach(function (q, k) { if (q.name === nm) { i = k; p = q; } });
+        if (!p) return;
+        h += '<button class="card" data-b="' + i + '"><div class="ic">' + ICONS[p.icon]() + '</div><div class="t">' + p.name +
+          '</div><div class="d">' + p.desc + '</div><div class="go">Auswählen ›</div></button>';
+      });
+      h += '</div>';
+    });
+    $('cards').innerHTML = h;
+    var m = '';
+    if (userPresets.length) {
+      m = '<h2>Meine Voreinstellungen</h2><div class="row"><div class="chips auto">' +
+        userPresets.map(function (p, i) { return '<button class="chip" data-u="' + i + '"></button>'; }).join('') + '</div></div>';
     }
+    $('mine').innerHTML = m;
+    [].forEach.call($('mine').querySelectorAll('[data-u]'), function (el, i) { el.textContent = userPresets[i].name + '  ›'; });
+  }
 
-    function checkAir(el) {
-        if(!el.id.startsWith('air')) return;
-        const val = parseFloat(el.value.replace(',', '.'));
-        if (isNaN(val)) { el.style.backgroundColor = ""; el.style.color = ""; }
-        else if (val < 40) { el.style.backgroundColor = "#27ae60"; el.style.color = "white"; }
-        else { el.style.backgroundColor = "#e74c3c"; el.style.color = "white"; }
+  /* ---------- Grundeinstellungen je Modus ---------- */
+  var quick = load('pfeilQuick', {}), curMode = null;
+  function saveQuick() {
+    if (!curMode) return;
+    quick[curMode.name] = { iv: cfg.iv, flash: cfg.flash, work: cfg.work, nogo: cfg.nogo, cols: cfg.cols.slice(), rw: cfg.rw, flk: cfg.flk, af: cfg.af,
+      pa: cfg.pa, pb: cfg.pb, win: cfg.win, goal: cfg.goal, sgf: cfg.sgf, sgm: cfg.sgm, sgv: cfg.sgv, tmin: cfg.tmin, tmax: cfg.tmax, lit: cfg.lit, vary: cfg.vary, fake: cfg.fake, sig: cfg.sig };
+    store('pfeilQuick', quick);
+  }
+  single('flash', 'qflash', saveQuick); single('work', 'qwork', saveQuick); single('nogo', 'qnogo', saveQuick);
+  single('rw', 'qrw', saveQuick); single('flk', 'qflk', saveQuick); single('af', 'qaf', saveQuick); colChips('qcols', saveQuick);
+  $('qiv').addEventListener('input', function () { cfg.iv = Number(this.value); repaint(); saveQuick(); });
+  function applySig() {                                 // „Signal“-Auswahl bei 2-Spieler-Modi
+    if (cfg.split) { cfg.sf = cfg.sh = cfg.sig === 1 ? 1 : 2; return; }
+    if (cfg.sig === 1) { cfg.dirs = [0, 90, 270, 180]; cfg.color = 0; } else { cfg.dirs = []; cfg.color = 1; }
+  }
+  function pcChips(id, key, other) {
+    var g = $(id), P = COLORS.filter(function (x) { return x.s !== 'weiß'; });
+    g.innerHTML = P.map(function (x) {
+      return '<button class="chip" data-c="' + x.s + '"><span class="sw" style="background:' + x.c + '"></span>' + COLNAME[x.s] + '</button>';
+    }).join('');
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('.chip'); if (!b) return;
+      if (b.dataset.c === cfg[other]) cfg[other] = cfg[key];       // gleiche Farbe → tauschen
+      cfg[key] = b.dataset.c; repaint(); saveQuick();
+    });
+    painters.push(function () { [].forEach.call(g.children, function (b) { b.classList.toggle('sel', cfg[key] === b.dataset.c); }); });
+  }
+  pcChips('qpa', 'pa', 'pb'); pcChips('qpb', 'pb', 'pa');
+  single('goal', 'qgoal', function () { if (cfg.win && cfg.goal) cfg.work = 0; repaint(); saveQuick(); });
+  single('win', 'qwin', function () { if (cfg.win && cfg.goal) cfg.work = 0; repaint(); saveQuick(); }); single('vary', 'qman', saveQuick); single('fake', 'qfake', saveQuick);
+  $('qsig').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    cfg.sig = Number(b.dataset.v); applySig(); if (!rwOK(cfg)) cfg.rw = 0; repaint(); saveQuick();
+  });
+  painters.push(function () { [].forEach.call($('qsig').children, function (b) { b.classList.toggle('sel', Number(b.dataset.v) === cfg.sig); }); });
+  single('sgf', 'qsgf', saveQuick); single('sgm', 'qsgm', saveQuick); single('sgv', 'qsgv', saveQuick);
+  function fmtS(v) { return Number(v).toFixed(1).replace('.', ',') + ' s'; }
+  $('qtmin').addEventListener('input', function () { cfg.tmin = Number(this.value); if (cfg.tmax < cfg.tmin) cfg.tmax = cfg.tmin; repaint(); saveQuick(); });
+  $('qtmax').addEventListener('input', function () { cfg.tmax = Number(this.value); if (cfg.tmin > cfg.tmax) cfg.tmin = cfg.tmax; repaint(); saveQuick(); });
+  painters.push(function () {
+    $('qtmin').value = cfg.tmin; $('qtmax').value = cfg.tmax;
+    $('qtminLabel').textContent = fmtS(cfg.tmin); $('qtmaxLabel').textContent = fmtS(cfg.tmax);
+    $('qsgvLabel').textContent = cfg.sgv ? 'zufällig zwischen ' + fmtS(cfg.tmin) + ' und ' + fmtS(cfg.tmax) : 'gleicher Abstand – siehe Tempo';
+    $('qsgmLabel').textContent = cfg.sgm === 1 ? 'jedes zweite Signal ist das Mittelfeld' : cfg.sgm === 2 ? 'die Mitte kommt mal dazwischen, mal nicht' : 'direkt von Feld zu Feld';
+  });
+  (function () {                                        // Leuchtfarbe (ohne Weiß)
+    var g = $('qlit'), P = COLORS.filter(function (x) { return x.s !== 'weiß'; });
+    g.innerHTML = P.map(function (x) { return '<button class="chip" data-c="' + x.s + '"><span class="sw" style="background:' + x.c + '"></span>' + COLNAME[x.s] + '</button>'; }).join('');
+    g.addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; cfg.lit = b.dataset.c; repaint(); saveQuick(); });
+    painters.push(function () { [].forEach.call(g.children, function (b) { b.classList.toggle('sel', cfg.lit === b.dataset.c); }); });
+  })();
+  function quickRows() {                                // welche Grundeinstellungen der Modus zeigt
+    if (!curMode) return;
+    var d = function (id, on) { $(id).style.display = on ? '' : 'none'; };
+    d('qnogoRow', curMode.cfg.nogo); d('qcolsRow', usesCols(cfg)); d('qafRow', cfg.split);
+    d('qaf4', cfg.split === 4); $('qaf2').textContent = cfg.split === 2 ? 'Beide' : '2 Felder';
+    d('qrwRow', rwOK(cfg) && !curMode.cfg.rw); d('qflkRow', cfg.sp === 4); d('qflashRow', !curMode.seq);
+    d('qsgfRow', cfg.sg); d('qsgmRow', cfg.sg); d('qlitRow', cfg.sg); d('qsgvRow', cfg.sg); d('qsgvBox', cfg.sg && cfg.sgv); d('qivRow', !(cfg.sg && cfg.sgv));
+    d('qpcRow', cfg.p2); d('qsigRow', cfg.duel || cfg.duo); d('qwinRow', cfg.duel || cfg.tag); d('qgoalRow', (cfg.duel || cfg.tag) && cfg.win);
+    d('qmanRow', cfg.p2 && !cfg.win); d('qfakeRow', cfg.tag || cfg.who); d('qworkRow', !(cfg.win && cfg.goal));
+    $('qfakeHead').innerHTML = cfg.tag ? 'Täuschung <span>manchmal eine fremde Farbe – niemand bewegt sich</span>'
+      : 'Täuschung <span>manchmal ein schwarzer Pfeil – niemand bewegt sich</span>';
+  }
+  painters.push(quickRows);
+  function openMode(i) {
+    curMode = BUILTIN[i];
+    var q = quick[curMode.name] || {};
+    cfg = fixWork(Object.assign(clone(DEF), clone(curMode.cfg), { iv: q.iv || curMode.cfg.iv, flash: q.flash !== undefined ? q.flash : (curMode.cfg.flash || 0), work: q.work || 0,
+        nogo: curMode.cfg.nogo ? (q.nogo || curMode.cfg.nogo) : 0,
+        cols: q.cols && q.cols.length >= 2 ? q.cols.slice() : DEF.cols.slice(),
+        rw: curMode.cfg.rw ? 1 : (q.rw || 0), flk: q.flk || curMode.cfg.flk || 2, af: q.af || curMode.cfg.af || 2 }));
+    if (cfg.sg) ['sgf', 'sgm', 'sgv', 'tmin', 'tmax', 'lit'].forEach(function (k) { if (q[k] !== undefined) cfg[k] = q[k]; });
+    if (cfg.p2) {                                       // 2 Spieler: eigene Grundeinstellungen
+      ['pa', 'pb', 'win', 'goal', 'vary', 'fake', 'sig'].forEach(function (k) { if (q[k] !== undefined) cfg[k] = q[k]; });
+      if (q.win === undefined && q.goal === 0) cfg.win = 0;                        // alte Einstellung „Punkte zählen: Aus“
+      if (!cfg.duel && !cfg.tag) cfg.win = 0;
+      if (cfg.pa === cfg.pb) cfg.pb = cfg.pa === 'blau' ? 'rot' : 'blau';
+      if (cfg.duel || cfg.duo) applySig();
+      if (cfg.win && cfg.goal) cfg.work = 0;
     }
+    if (cfg.split === 2 && cfg.af > 2) cfg.af = 2;
+    if (cfg.cols.length < minCols(cfg)) cfg.cols = DEF.cols.slice();
+    if (!rwOK(cfg)) cfg.rw = 0;
+    $('qTitle').textContent = curMode.name; $('qDesc').textContent = curMode.desc;
+    $('qIcon').innerHTML = ICONS[curMode.icon]();
+    $('qHelp').textContent = curMode.help; $('qHelpBox').open = false;
+    repaint(); $('quick').scrollTop = 0; show('quick');
+  }
+  $('qStart').addEventListener('click', function () { origin = 'quick'; start(); });
+  $('qBack').addEventListener('click', function () { goHome(); });
+  function goHome() { cfg = custom; paintHome(); show('home'); }
+  function runWith(c) { cfg = fixWork(Object.assign(clone(DEF), clone(c))); origin = 'home'; start(); }
+  $('cards').addEventListener('click', function (e) {
+    var b = e.target.closest('.card'); if (!b) return;
+    if (b.id === 'openGuide') { $('guide').scrollTop = 0; show('guide'); return; }
+    if (b.id === 'openSetup') { cfg = custom; repaint(); $('setup').scrollTop = 0; show('setup'); return; }
+    openMode(Number(b.dataset.b));
+  });
+  $('mine').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-u]'); if (!b) return;
+    runWith(userPresets[Number(b.dataset.u)].cfg);
+  });
+  $('toHome').addEventListener('click', goHome);
+  $('gBack').addEventListener('click', goHome);
+  buildGuide();
+  paintHome();
 
-    function exportPDF() {
-        const active = document.querySelector('.content.active');
-        if (!active) return;
-        html2pdf().set({ margin: 5, filename: 'Protokoll.pdf', html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' } }).from(document.getElementById('area-' + active.id)).save();
+  /* ---------- Ton ---------- */
+  var actx = null;
+  function beep(freq, ms) {
+    if (!cfg.snd || !actx) return;
+    try {
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+      var t = actx.currentTime;
+      g.gain.setValueAtTime(0.25, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
+      o.start(t); o.stop(t + ms / 1000);
+    } catch (e) {}
+  }
+  function say(text) {
+    if (!window.speechSynthesis) return false;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'de-DE'; u.rate = 1.15;
+      speechSynthesis.speak(u); return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- Signale erzeugen ---------- */
+  var last = {};
+  function pickFrom(arr, hard, soft) {                   // hard: nie; soft: wenn möglich nicht
+    var c = arr.filter(function (x) { return hard.indexOf(x) < 0 && soft.indexOf(x) < 0; });
+    if (!c.length) c = arr.filter(function (x) { return hard.indexOf(x) < 0; });
+    if (!c.length) c = arr;
+    return c[Math.floor(Math.random() * c.length)];
+  }
+  function pickNot(arr, prev, alsoNot) { return pickFrom(arr, [], [prev, alsoNot]); }
+  function dirWord(d) { for (var i = 0; i < DIRS.length; i++) if (DIRS[i].d === d) return DIRS[i].s; return ''; }
+
+  function gen() {
+    var s, i;
+    if (cfg.rw && rwOK(cfg)) {                            // Regelwechsel: alle 4–7 Signale (Sequenz: alle 2–3)
+      var nx = function () { return cfg.seq ? 2 + Math.floor(Math.random() * 2) : 4 + Math.floor(Math.random() * 4); };
+      if (last.swapIn === undefined) last.swapIn = nx();
+      if (last.swapIn <= 0) {
+        last.swapIn = nx(); last.inv = !last.inv;
+        return { type: 'act', name: 'WECHSEL', speak: 'Wechsel' };
+      }
+      last.swapIn--;
     }
-    if (sheets.length > 0) { sheets.forEach(s => addNewSheet(s)); } 
-    else { addNewSheet(); }
+    if (cfg.sg) {                                         // Skill Game: ein Feld leuchtet
+      var fld;
+      if (last.sgOut && (cfg.sgm === 1 || (cfg.sgm === 2 && Math.random() < 0.5))) { fld = 'M'; last.sgOut = false; }   // Zufällig: Mitte mal ja, mal nein
+      else { fld = last.sgLast = pickNot(SG_SET[cfg.sgf] || SG_SET[3], last.sgLast); last.sgOut = true; }
+      return { type: 'sg', f: fld, speak: SG_SAY[fld] };
+    }
+    if (cfg.tag) {                                        // Fangen: Leibchenfarbe eines Spielers
+      var PL = [pcol(cfg.pa), pcol(cfg.pb)], tc;
+      if (cfg.fake && Math.random() < 0.25) tc = pickFrom(COLORS.filter(function (x) { return x.s !== 'weiß'; }), PL, [last.tagc]);
+      else tc = pickFrom(PL, [], last.tagRun >= 2 ? [last.tagc] : []);        // höchstens 2x hintereinander derselbe
+      last.tagRun = tc === last.tagc ? (last.tagRun || 1) + 1 : 1; last.tagc = tc;
+      return { type: 'tag', col: tc, speak: tc.s };
+    }
+    if (cfg.split) {                                      // Hand & Fuß: 2 oder 4 Felder
+      var nf = cfg.split, na = Math.min(cfg.af || nf, nf), used = [], parts = [];
+      var on = pickFields(nf, na); last.f = last.f || [];
+      s = { type: 'split', fields: [] };
+      for (i = 0; i < nf; i++) {
+        if (on.indexOf(i) < 0) { s.fields.push(null); continue; }
+        var kind = fieldKind(i), f = { k: kind };
+        if (kind === 1) { f.d = last.f[i] = pickNot(cfg.dirs, last.f[i]); parts.push(roleOf(i) + ' ' + dirWord(f.d)); s.fields.push(f); continue; }
+        f.col = last.f[i] = pickFrom(pal(), [], used.concat([last.f[i]])); used.push(f.col);   // Zielfarbe
+        if (kind === 5) f.word = pickFrom(pal(), [f.col], []);                                  // Wort ≠ Schriftfarbe
+        parts.push(roleOf(i) + ' ' + f.col.s);
+        s.fields.push(f);
+      }
+      s.speak = parts.join(', ');
+      return s;
+    }
+    if (cfg.seq) {
+      s = { type: 'seq', dirs: [] };
+      var p = null;
+      for (i = 0; i < cfg.seq; i++) { p = pickNot(cfg.dirs, p); s.dirs.push(p); }
+      s.speak = s.dirs.map(dirWord).join(', ');
+      return s;
+    }
+    if (cfg.sp === 4) {                                   // Suchbild: 5 Pfeile, einer mit fehlender Ecke
+      s = { type: 'flank', dirs: [], odd: Math.floor(Math.random() * 5), cut: Math.floor(Math.random() * 4) };
+      var pv = null;
+      for (i = 0; i < 5; i++) { pv = pickNot(cfg.dirs, pv); s.dirs.push(pv); }
+      return s;
+    }
+    if (cfg.act && !last.act && Math.random() < cfg.act) {
+      last.act = true;
+      var a = pickNot(ACTS, last.actName); last.actName = a;
+      return { type: 'act', name: a, speak: ACT_SAY[a] || a.toLowerCase() };
+    }
+    last.act = false;
+    s = { type: 'sig' };
+    var parts = [];
+    if (cfg.dirs.length) {
+      s.dir = last.dir = pickNot(cfg.dirs, last.dir);
+      if (cfg.who) {                                      // Wer ist dran? Pfeil in Leibchenfarbe
+        s.pc = (cfg.fake && Math.random() < 0.2) ? null : pickFrom([pcol(cfg.pa), pcol(cfg.pb)], [], last.whoRun >= 2 ? [last.whoc] : []);
+        last.whoRun = s.pc === last.whoc ? (last.whoRun || 1) + 1 : 1; last.whoc = s.pc;
+        parts.push(s.pc ? s.pc.s : 'keiner');
+      }
+      s.nogo = (cfg.nogo && Math.random() < 0.2) ? (cfg.nogo === 4 ? 1 + Math.floor(Math.random() * 3) : cfg.nogo) : 0;
+      s.hollow = cfg.opp === 2 && Math.random() < 0.4;
+      parts.push((s.hollow ? 'Gegenteil ' : '') + dirWord(s.dir));
+      if (cfg.sp === 3) {                                 // Wort im Pfeil: in 4 von 5 Fällen eine andere Richtung
+        var wd = Math.random() < 0.8 ? pickNot([0, 90, 180, 270], s.dir) : s.dir;
+        if ([0, 90, 180, 270].indexOf(wd) < 0) wd = 0;
+        s.wd = dirWord(wd).toUpperCase(); parts = [];
+      }
+    }
+    if (cfg.color) {
+      var ink = last.col = pickNot(pal(), last.col);
+      s.ink = ink;
+      if (cfg.color === 2) { s.wordCol = pickFrom(pal(), [ink], []); s.word = s.wordCol.n; }   // Wort passt nie zur Schriftfarbe
+      else parts.push(ink.s);
+    }
+    if (cfg.num) {
+      var v = last.num = pickNot([1, 2, 3, 4], last.num);
+      if (cfg.num === 1) { s.num = String(v); parts.push(String(v)); }
+      else {
+        var plus = v > 1 && Math.random() < 0.5, x, y;
+        if (plus) { x = 1 + Math.floor(Math.random() * (v - 1)); y = v - x; s.num = x + '+' + y; parts.push(x + ' plus ' + y); }
+        else { y = 1 + Math.floor(Math.random() * 5); x = v + y; s.num = x + '−' + y; parts.push(x + ' minus ' + y); }
+      }
+    }
+    s.speak = s.nogo ? 'Stopp' : parts.join(', ');
+    return s;
+  }
+
+  /* ---------- Anzeige ---------- */
+  var clipNo = 0;
+  var SWAP = '34,4 66,4 66,61 92,96 8,96 34,61';   // Täuschung: Rechteck vorne, Dreieck hinten (Spitze zeigt weiter nach vorne)
+  // nogo: 1 = dünnes Kreuz, 2 = kleines feines X im Schaft, 3 = Täuschung (Teile vertauscht)
+  function arrowSVG(deg, hollow, nogo, word) {
+    nogo = nogo === true ? 1 : (nogo || 0);
+    var X = 'M20 20L80 80M80 20L20 80', line = '" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
+    var mark = hollow ? '#000' : '#fff';
+    var h = '<svg class="arrow" viewBox="0 0 100 100">';
+    if (nogo === 1 && !hollow) h += '<path d="' + X + '" stroke="#000' + line;              // außerhalb des Pfeils: dünn schwarz
+    h += '<g transform="rotate(' + deg + ' 50 50)"><polygon points="' + (nogo === 3 ? SWAP : ARROW) + '" fill="' + (hollow ? '#fff' : '#000') +
+      '" stroke="#000" stroke-width="5" stroke-linejoin="round"/>';
+    if (nogo === 2) h += '<path d="M45 80L55 90M55 80L45 90" stroke="' + mark + '" stroke-width="0.8" stroke-linecap="round" fill="none"/>';
+    h += '</g>';
+    if (nogo === 1 && hollow) h += '<path d="' + X + '" stroke="#000' + line;
+    if (nogo === 1 && !hollow) {                                                             // im Pfeil: dünn weiß
+      var id = 'nc' + (++clipNo);
+      h += '<clipPath id="' + id + '"><polygon points="' + ARROW + '" transform="rotate(' + deg + ' 50 50)"/></clipPath><path clip-path="url(#' + id + ')" d="' + X + '" stroke="#fff' + line;
+    }
+    if (word) {
+      var r = deg * Math.PI / 180;
+      h += '<text x="' + (50 + 10 * Math.sin(r)).toFixed(1) + '" y="' + (50 - 10 * Math.cos(r)).toFixed(1) + '" dy="0.36em" text-anchor="middle" ' +
+        'font-size="10.5" font-weight="900" fill="' + mark + '">' + word + '</text>';
+    }
+    return h + '</svg>';
+  }
+  function flankSVG(deg, cut, k) {
+    return '<svg class="arrow" viewBox="0 0 100 100"><polygon points="' + (cut >= 0 ? cutPts(cut, k || FLK[3]) : ARROW) +
+      '" transform="rotate(' + deg + ' 50 50)" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  }
+  function pickFields(nf, na) {                          // welche Felder diesmal aktiv sind
+    function key(a) { return a.slice().sort().join(','); }
+    var prev = last.fOn ? key(last.fOn) : '', combos = nf === 4 && na === 2 ? 6 : (na === nf ? 1 : nf), on, tries = 0, i, j, t;
+    do {
+      if (nf === 4 && na === 2) {                         // gleich oft: beide Hände, beide Füße, gleiche Seite, diagonal
+        var T = [[[0, 1]], [[2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+        var g = T[Math.floor(Math.random() * T.length)];
+        on = g[Math.floor(Math.random() * g.length)].slice();
+      } else {
+        var o = []; for (i = 0; i < nf; i++) o.push(i);
+        for (i = o.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = o[i]; o[i] = o[j]; o[j] = t; }
+        on = o.slice(0, na);
+      }
+    } while (combos > 2 && key(on) === prev && ++tries < 30);   // nicht dieselbe Kombination zweimal hintereinander
+    last.fOn = on;
+    return on;
+  }
+  function fieldKind(i) { return cfg.split === 2 ? (i === 0 ? cfg.sf : cfg.sh) : (i < 2 ? cfg.sh : cfg.sf); }  // Inhalt hängt an der Position
+  function roleOf(i, short) {                           // wer gerade zu diesem Feld gehört
+    var inv = !!last.inv, hands;
+    if (cfg.duo) { var pl = pcol(((i === 0) !== inv) ? cfg.pa : cfg.pb); return short ? pl.n : COLNAME[pl.s]; }
+    if (cfg.split === 2) { hands = (i === 1) !== inv; return short ? (hands ? 'HÄNDE' : 'FÜSSE') : (hands ? 'Hände' : 'Füße'); }
+    hands = (i < 2) !== inv;
+    var lr = i % 2 ? (short ? ' R' : ' rechts') : (short ? ' L' : ' links');
+    return short ? (hands ? 'HAND' : 'FUSS') + lr : (hands ? 'Hand' : 'Fuß') + lr;
+  }
+  function splitHTML(s) {
+    var h = '', lab = !(cfg.rw && rwOK(cfg));           // bei Regelwechsel keine Beschriftung
+    for (var i = 0; i < cfg.split; i++) {
+      var f = s ? s.fields[i] : null, st = '', inner = '';
+      if (f && f.k === 3) st = ' style="background:' + f.col.c + '"';
+      else if (f && f.k === 2) inner = '<svg class="cone" viewBox="0 0 100 100" fill="' + f.col.c + '"><polygon points="42,8 58,8 80,78 20,78"/><rect x="5" y="78" width="90" height="15" rx="4"/></svg>';
+      else if (f && f.k === 1) inner = arrowSVG(f.d);
+      else if (f && f.k === 4) inner = '<div class="fword">' + f.col.n + '</div>';
+      else if (f && f.k === 5) inner = '<div class="fword ink" style="color:' + f.col.c + '">' + f.word.n + '</div>';
+      h += '<div class="fld' + (f ? '' : ' off') + '"' + st + '>' + (lab ? (cfg.duo ? '<div class="lab" style="opacity:1"><span class="sw" style="display:inline-block;vertical-align:-3px;margin-right:8px;background:' + pcol(((i === 0) !== !!last.inv) ? cfg.pa : cfg.pb).c + '"></span>' + roleOf(i, true) + '</div>' : '<div class="lab">' + roleOf(i, true) + '</div>') : '') + inner + '</div>';
+    }
+    return h;
+  }
+  function render(s) {
+    var st = $('stage'), h = '', side = '';
+    st.className = '';
+    if (s.type === 'sg') { st.className = 'sgb'; st.innerHTML = sgSVG([s.f], pcol(cfg.lit).c); return; }
+    if (s.type === 'tag') { st.innerHTML = ''; $('run').style.background = s.col.c; return; }
+    if (s.type === 'split') {
+      st.className = 'split s' + cfg.split; st.innerHTML = splitHTML(s); return;
+    }
+    if (s.type === 'seq') {
+      st.className = 'seq'; st.style.setProperty('--n', s.dirs.length);
+      h = s.dirs.map(function (d) { return arrowSVG(d); }).join('');
+    } else if (s.type === 'flank') {
+      st.className = 'seq'; st.style.setProperty('--n', 5);
+      h = s.dirs.map(function (d, i) { return flankSVG(d, i === s.odd ? s.cut : -1, FLK[cfg.flk] || FLK[3]); }).join('');
+    } else if (s.type === 'sig' && cfg.sp === 2 && s.dir !== undefined) {
+      st.className = 'peri';
+      var side = Math.floor(Math.random() * 4), t = 12 + Math.random() * 76, x, y;
+      if (side === 0) { x = 7; y = t; } else if (side === 1) { x = 93; y = 14 + Math.random() * 74; }
+      else if (side === 2) { x = 10 + Math.random() * 72; y = 10; } else { x = t; y = 88; }
+      h = '<div class="fix"></div>' + arrowSVG(s.dir, s.hollow, s.nogo).replace('<svg ', '<svg style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%" ');
+    } else if (s.type === 'act') {
+      h = '<div class="big">' + s.name + '</div>';
+    } else {
+      if (s.dir !== undefined) h += cfg.who && s.pc ? arrowSVG(s.dir).replace('fill="#000" stroke', 'fill="' + s.pc.c + '" stroke') : arrowSVG(s.dir, s.hollow, s.nogo, s.wd);
+      if (s.ink && s.word) side += '<div class="word" style="color:' + s.ink.c + '">' + s.word + '</div>';
+      else if (s.ink) side += '<svg class="cone" viewBox="0 0 100 100" fill="' + s.ink.c +
+        '"><polygon points="42,8 58,8 80,78 20,78"/><rect x="5" y="78" width="90" height="15" rx="4"/></svg>';
+      if (s.num) side += '<div class="num">' + s.num + '</div>';
+      if (side) h += '<div class="side">' + side + '</div>';
+      st.className = s.dir === undefined ? 'solo' : (side ? 'withside' : '');
+    }
+    st.innerHTML = h;
+    if (cfg.bg) {
+      var bgc;                                            // nie Hütchen-/Schriftfarbe, nie die im Wort genannte Farbe, nie 2x dieselbe
+      bgc = pickFrom(pal(), [s.ink, s.wordCol], [last.bg]);
+      last.bg = bgc;          // nie Hütchen-/Schriftfarbe, nie 2x dieselbe
+      $('run').style.background = last.bg.c;
+    }
+  }
+  function blank() {
+    if (cfg.tag) $('run').style.background = '';
+    if (running && phase === 'work' && cfg.sg) { $('stage').className = 'sgb'; $('stage').innerHTML = sgSVG(null); return; }
+    if (running && phase === 'work' && cfg.split) {               // leere Felder bleiben stehen
+      $('stage').className = 'split s' + cfg.split; $('stage').innerHTML = splitHTML(null); return;
+    }
+    var peri = running && phase === 'work' && cfg.sp === 2;      // Fixationspunkt bleibt stehen
+    $('stage').innerHTML = peri ? '<div class="fix"></div>' : ''; $('stage').className = peri ? 'peri' : '';
+  }
+
+  /* ---------- Ablauf ---------- */
+  var timers = [], ticker = null, wake = null;
+  var running = false, phase = '', waiting = false;
+  var setNo = 1, setStart = 0, shown = 0, shownSet = 0, workMs = 0, restEnd = 0;
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearAll() { timers.forEach(clearTimeout); timers = []; }
+  function manual() { return cfg.vary === -1 || !!cfg.win; }
+  var score = [0, 0];
+  function paintScore() {
+    var on = running && !!cfg.win;
+    $('score').style.display = on ? 'block' : 'none';
+    tapHints(on && waiting);
+    if (!on) return;
+    var A = pcol(cfg.pa), B = pcol(cfg.pb);
+    $('score').innerHTML = '<b><i style="background:' + A.c + '"></i>' + score[0] + ' : ' + score[1] + '<i style="background:' + B.c + '"></i></b>';
+  }
+  function tapHints(on) {                               // dezent: wo der Sieger tippt
+    ['edgeA', 'edgeB', 'tapA', 'tapB', 'noPoint'].forEach(function (id) { $(id).style.display = on ? 'block' : 'none'; });
+    if (!on) return;
+    var A = pcol(cfg.pa), B = pcol(cfg.pb);
+    $('edgeA').style.background = A.c; $('edgeB').style.background = B.c;
+    $('tapA').innerHTML = '‹ Sieger<span class="sw" style="background:' + A.c + '"></span>' + COLNAME[A.s];
+    $('tapB').innerHTML = COLNAME[B.s] + '<span class="sw" style="background:' + B.c + '"></span>Sieger ›';
+  }
+  function advance(point) {                             // Tippen im Lauf: Punkt vergeben und weiter
+    waiting = false; clearAll(); tapHints(false);
+    if (point !== undefined) {
+      score[point]++; paintScore(); beep(point ? 660 : 520, 120);
+      if (cfg.goal && score[point] >= cfg.goal) return finish(false);   // „Offen“: kein Spielende
+    }
+    if (cfg.work) later(endSet, Math.max(0, cfg.work * 1000 - (Date.now() - setStart)));
+    blank(); later(next, cfg.tag ? 1500 + Math.random() * 3000 : cfg.p2 ? 1000 + Math.random() * 2500 : 180);   // unvorhersehbare Pause
+  }
+  function totalSets() { return cfg.work ? cfg.sets : 1; }
+
+  function info() {
+    var t = [];
+    if (phase === 'work') {
+      t.push(shown + (shown === 1 ? ' Signal' : ' Signale'));
+      if (totalSets() > 1) t.push('Satz ' + setNo + '/' + totalSets());
+      if (cfg.work) t.push('noch ' + Math.max(0, Math.ceil(cfg.work - (Date.now() - setStart) / 1000)) + ' s');
+      if (cfg.opp === 1) t.push('GEGENTEIL');
+      if (cfg.rw && rwOK(cfg)) t.push('Regel: ' + rwRules(cfg)[last.inv ? 1 : 0]);
+      if (cfg.win) { if (cfg.goal) t.push('Spiel bis ' + cfg.goal); }
+      else if (manual()) t.push('Antippen = weiter');
+    }
+    $('info').textContent = t.join('  ·  ');
+  }
+
+  function next() {
+    if (!running || phase !== 'work') return;
+    var s = gen();
+    render(s); shown++; shownSet++; info();
+    if (cfg.snd === 2 && s.speak) { if (!say(s.speak)) beep(880, 90); }
+    else beep(880, 90);
+
+    var base = cfg.iv * 1000;
+    if (cfg.ramp && !manual()) {
+      base *= cfg.work ? 1 - 0.5 * Math.min(1, (Date.now() - setStart) / (cfg.work * 1000))
+                       : Math.max(0.5, Math.pow(0.97, shownSet - 1));
+    }
+    var showSeq = s.type === 'seq' ? 700 * s.dirs.length : 0;   // Sequenz: 0,7 s pro Pfeil sichtbar
+
+    if (manual()) {
+      waiting = true; if (cfg.win) tapHints(true);
+      if (showSeq) later(blank, showSeq);
+      else if (cfg.flash) later(blank, cfg.flash * 1000);
+      return;
+    }
+    if (showSeq) {
+      later(blank, showSeq);
+      later(next, showSeq + base * s.dirs.length);
+      return;
+    }
+    var iv = base;
+    if (cfg.sg && cfg.sgv) iv = (cfg.tmin + Math.random() * (cfg.tmax - cfg.tmin)) * 1000;   // Skill Game: variable Zeit
+    else if (cfg.vary > 0) iv *= 1 + (Math.random() * 2 - 1) * cfg.vary;
+    var gap = Math.min(250, iv * 0.25);
+    later(blank, cfg.flash ? Math.min(cfg.flash * 1000, iv - gap) : iv - gap);
+    later(next, iv);
+  }
+
+  function startSet() {
+    clearAll(); phase = 'work'; waiting = false; shownSet = 0; last = {};
+    setStart = Date.now(); blank();
+    if (cfg.work) later(endSet, cfg.work * 1000);
+    next();
+  }
+  function endSet() {
+    clearAll(); workMs += Date.now() - setStart; waiting = false;
+    if (setNo >= totalSets()) return finish(true);
+    phase = 'rest'; restEnd = Date.now() + cfg.rest * 1000;
+    $('run').style.background = ''; info(); beep(440, 500);
+    if (cfg.snd === 2) say('Pause');
+    var n = cfg.rest;
+    (function tick() {
+      if (!running) return;
+      if (n <= 0) { setNo++; return startSet(); }
+      $('stage').className = '';
+      $('stage').innerHTML = '<div class="rest"><div class="big">Pause</div><div class="cnt">' + n +
+        '</div><div class="nxt">danach Satz ' + (setNo + 1) + ' von ' + totalSets() + '</div></div>';
+      if (n <= 3) beep(440, 120);
+      n--; later(tick, 1000);
+    })();
+  }
+
+  function start() {
+    validate(); if ($('start').disabled) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) { actx = null; }
+    if (cfg.snd === 2) say(' ');                       // Sprachausgabe durch den Tipp freischalten
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {}); } catch (e) {}
+
+    clearAll(); running = true; phase = 'count'; shown = 0; workMs = 0; setNo = 1; score = [0, 0]; paintScore();
+    $('run').style.background = ''; $('info').textContent = '';
+    show('run');
+    clearInterval(ticker); ticker = setInterval(info, 250);
+    var n = 3;
+    (function tick() {
+      if (!running) return;
+      if (n === 0) return startSet();
+      $('stage').className = ''; $('stage').innerHTML = '<div class="cnt">' + n + '</div>';
+      beep(440, 120); n--; later(tick, 1000);
+    })();
+  }
+
+  function stop() {
+    running = false; clearAll(); clearInterval(ticker);
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    try { if (wake) { wake.release(); wake = null; } } catch (e) {}
+    $('run').style.background = ''; blank(); paintScore();
+  }
+  function finish(counted) {
+    if (!counted && phase === 'work') workMs += Date.now() - setStart;
+    stop(); beep(440, 500);
+    var t = shown + ' Signale in ' + Math.round(workMs / 1000) + ' Sekunden';
+    if (totalSets() > 1) t += ' · ' + setNo + ' von ' + totalSets() + ' Sätzen';
+    if (cfg.win) {
+      var A = COLNAME[cfg.pa], B = COLNAME[cfg.pb];
+      t = (score[0] === score[1] ? 'Unentschieden' : (score[0] > score[1] ? A : B) + ' gewinnt') + ' – ' + A + ' ' + score[0] + ' : ' + score[1] + ' ' + B;
+    }
+    $('sum').textContent = t;
+    $('toSet').style.display = origin === 'home' ? 'none' : '';
+    show('done');
+  }
+
+  $('start').addEventListener('click', function () { origin = 'setup'; start(); });
+  $('again').addEventListener('click', start);
+  $('back').addEventListener('click', goHome);
+  $('toSet').addEventListener('click', function () { show(origin); });
+  $('quit').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!running) return;
+    if (shown > 0) finish(false); else { stop(); if (origin === 'home') goHome(); else show(origin); }
+  });
+  $('run').addEventListener('click', function (e) {
+    if (!running || phase !== 'work' || !manual() || !waiting) return;
+    if (cfg.win) advance(e.clientX < window.innerWidth / 2 ? 0 : 1);   // links = Spieler A, rechts = Spieler B
+    else advance();
+  });
+  $('noPoint').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (running && phase === 'work' && waiting) advance();
+  });
+})();
 </script>
 </body>
 </html>
